@@ -6,18 +6,40 @@ on:
     - cron: "0 18 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: nightly-build
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       should_build: ${{ steps.check_changes.outputs.should_build }}
+      date: ${{ steps.date.outputs.date }}
+      flutter_version: ${{ steps.flutter-version.outputs.version }}
     steps:
+      - name: Get current date
+        id: date
+        run: echo "date=$(date +'%Y%m%d')" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Read Flutter version from pubspec.yaml
+        id: flutter-version
+        run: |
+          VERSION=$(awk '{sub(/\r$/, "")} /^environment:/{in_env=1; next} /^[^ \t#]/{in_env=0} in_env && /^[ \t]+flutter:/{if (match($0, /[0-9]+\.[0-9]+\.[0-9]+/)) { print substr($0, RSTART, RLENGTH); exit }}' pubspec.yaml)
+          if [ -z "$VERSION" ]; then
+            echo "Failed to extract Flutter version from pubspec.yaml" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved Flutter version: $VERSION"
 
       - name: Check for new commits since last beta tag
         id: check_changes
@@ -36,25 +58,38 @@ jobs:
     needs: check
     if: needs.check.outputs.should_build == 'true'
     runs-on: windows-latest
-    outputs:
-      date: ${{ steps.date.outputs.date }}
+    timeout-minutes: 30
     steps:
-      - name: Get current date
-        id: date
-        run: echo "date=$(Get-Date -Format 'yyyyMMdd')" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: ${{ needs.check.outputs.flutter_version }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-${{ hashFiles('pubspec.lock') }}"
 
-      - name: Build
-        run: |
-          flutter config --enable-windows-desktop
-          flutter pub get
-          dart run slang
-          dart run build_runner build --delete-conflicting-outputs
-          flutter build windows
+      - name: Cache build_runner
+        uses: actions/cache@v4
+        with:
+          path: .dart_tool/build
+          key: build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-${{ hashFiles('lib/**/*.dart') }}
+          restore-keys: |
+            build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-
+
+      - name: Enable desktop & get dependencies
+        run: flutter config --enable-windows-desktop && flutter pub get
+
+      - name: Generate localization
+        run: dart run slang
+
+      - name: Run build_runner
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build Windows
+        run: flutter build windows
 
       - name: Prepare artifacts
         shell: pwsh
@@ -62,93 +97,119 @@ jobs:
           cp windows/scripts/innosetup.iss build/windows/x64/runner/
           cp assets/alisthelper.ico build/windows/x64/runner/
           cd build/windows/x64/runner/
-          # iscc /F"AlistHelper-Beta-installer-windows-x86_64-${{ steps.date.outputs.date }}" innosetup.iss /DAppVersion=beta
+          # iscc /F"AlistHelper-Beta-installer-windows-x86_64-${{ needs.check.outputs.date }}" innosetup.iss /DAppVersion=beta
           cd Release
-          Compress-Archive -Path ./* -DestinationPath ..\..\..\..\..\Release-windows-x64-${{ steps.date.outputs.date }}-${{ github.sha }}.zip
+          Compress-Archive -Path ./* -DestinationPath ..\..\..\..\..\Release-windows-x64-${{ needs.check.outputs.date }}-${{ github.sha }}.zip
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-artifacts
-          path: |
-            # build/windows/x64/runner/Output/AlistHelper-Beta-installer-windows-x86_64-${{ steps.date.outputs.date }}.exe
-            Release-windows-x64-${{ steps.date.outputs.date }}-${{ github.sha }}.zip
+          retention-days: 5
+          if-no-files-found: error
+          path: Release-windows-x64-${{ needs.check.outputs.date }}-${{ github.sha }}.zip
 
   build-macos:
     needs: check
     if: needs.check.outputs.should_build == 'true'
     runs-on: macos-latest
-    outputs:
-      date: ${{ steps.date.outputs.date }}
+    timeout-minutes: 30
+    env:
+      MACOS_APP_NAME: AlistHelper-Beta-macos-universal-${{ needs.check.outputs.date }}-${{ github.sha }}
+      DMG_NAME: AlistHelper-Beta-macos-universal-${{ needs.check.outputs.date }}-${{ github.sha }}.dmg
     steps:
-      - name: Get current date
-        id: date
-        run: echo "date=$(date +'%Y%m%d')" >> $GITHUB_OUTPUT
-
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: ${{ needs.check.outputs.flutter_version }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-${{ hashFiles('pubspec.lock') }}"
 
-      - name: Build
-        run: |
-          flutter config --enable-macos-desktop
-          flutter pub get
-          dart run slang
-          dart run build_runner build --delete-conflicting-outputs
-          flutter build macos
+      - name: Cache build_runner
+        uses: actions/cache@v4
+        with:
+          path: .dart_tool/build
+          key: build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-${{ hashFiles('lib/**/*.dart') }}
+          restore-keys: |
+            build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: cocoapods-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            cocoapods-${{ runner.os }}-
+
+      - name: Enable desktop & get dependencies
+        run: flutter config --enable-macos-desktop && flutter pub get
+
+      - name: Generate localization
+        run: dart run slang
+
+      - name: Run build_runner
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build macOS
+        run: flutter build macos
 
       - name: Archive App
         run: |
           cd build/macos/Build/Products/Release/
-          tar -czf "AlistHelper-Beta-app-macos-x86_64-${{ steps.date.outputs.date }}-${{ github.sha }}.tar.gz" alisthelper.app
-          hdiutil create -volname "alisthelper" -srcfolder alisthelper.app -ov -format UDZO "AlistHelper-Beta-macos-${{ steps.date.outputs.date }}.dmg"
+          tar -czf "${{ env.MACOS_APP_NAME }}.tar.gz" alisthelper.app
+          hdiutil create -volname "alisthelper" -srcfolder alisthelper.app -ov -format UDZO "${{ env.DMG_NAME }}"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: macos-artifacts
+          retention-days: 5
+          if-no-files-found: error
           path: |
-            build/macos/Build/Products/Release/AlistHelper-Beta-app-macos-x86_64-${{ steps.date.outputs.date }}-${{ github.sha }}.tar.gz
-            build/macos/Build/Products/Release/AlistHelper-Beta-macos-${{ steps.date.outputs.date }}.dmg
+            build/macos/Build/Products/Release/${{ env.MACOS_APP_NAME }}.tar.gz
+            build/macos/Build/Products/Release/${{ env.DMG_NAME }}
 
   release:
-    needs: [build-windows, build-macos]
+    needs: [check, build-windows, build-macos]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Get current date
-        id: date
-        run: echo "date=${{ needs.build-windows.outputs.date }}" >> $GITHUB_OUTPUT
-
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
 
-      - name: Delete existing releases
+      - name: Delete existing beta release
         uses: actions/github-script@v7
         with:
           script: |
-            const { data: releases } = await github.rest.repos.listReleases({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-            });
-            
-            for (const release of releases) {
-              if (release.tag_name === 'beta') {
-                console.log(`Deleting release ${release.id}`);
-                await github.rest.repos.deleteRelease({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  release_id: release.id,
-                });
+            try {
+              const { data: release } = await github.rest.repos.getReleaseByTag({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                tag: 'beta',
+              });
+              console.log(`Deleting release ${release.id}`);
+              await github.rest.repos.deleteRelease({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                release_id: release.id,
+              });
+            } catch (error) {
+              if (error.status !== 404) {
+                throw error;
               }
+              console.log('No existing beta release found');
             }
- 
+
       - name: Move beta tag
         run: |
           git config user.name "github-actions[bot]"
@@ -160,7 +221,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: beta
-          name: "AlistHelper-Beta-${{ steps.date.outputs.date }}-${{ github.sha }}"
+          name: "AlistHelper-Beta-${{ needs.check.outputs.date }}-${{ github.sha }}"
           body: "Nightly build based on commit ${{ github.sha }}"
           draft: false
           prerelease: true

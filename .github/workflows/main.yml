@@ -9,6 +9,10 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   # APP name
   APP_NAME: alisthelper
@@ -21,6 +25,7 @@ jobs:
   build-windows:
     # The type of runner that the job will run on
     runs-on: windows-latest
+    timeout-minutes: 30
 
     env:
       # The name of the installer
@@ -31,21 +36,51 @@ jobs:
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+
+      - name: Read Flutter version from pubspec.yaml
+        id: flutter-version
+        shell: bash
+        run: |
+          VERSION=$(awk '{sub(/\r$/, "")} /^environment:/{in_env=1; next} /^[^ \t#]/{in_env=0} in_env && /^[ \t]+flutter:/{if (match($0, /[0-9]+\.[0-9]+\.[0-9]+/)) { print substr($0, RSTART, RLENGTH); exit }}' pubspec.yaml)
+          if [ -z "$VERSION" ]; then
+            echo "Failed to extract Flutter version from pubspec.yaml" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved Flutter version: $VERSION"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-${{ hashFiles('pubspec.lock') }}"
 
-      - name: Build
-        run: |
-          flutter config --enable-windows-desktop
-          flutter pub get
-          dart run slang
-          dart run build_runner build --delete-conflicting-outputs
-          flutter build windows
+      - name: Cache build_runner
+        uses: actions/cache@v4
+        with:
+          path: .dart_tool/build
+          key: build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-${{ hashFiles('lib/**/*.dart') }}
+          restore-keys: |
+            build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-
+
+      - name: Enable desktop & get dependencies
+        run: flutter config --enable-windows-desktop && flutter pub get
+
+      - name: Generate localization
+        run: dart run slang
+
+      - name: Run build_runner
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build Windows
+        run: flutter build windows
 
       - name: Copy innosetup.iss
         # copy assets/alisthelper.ico to build/windows/x64/runner/
-        # copy build/windows/x64/runner/Release/innosetup.iss to build/windows/x64/runner/
+        # copy windows/scripts/innosetup.iss to build/windows/x64/runner/
         run: |
           cp windows/scripts/innosetup.iss build/windows/x64/runner/
           cp assets/alisthelper.ico build/windows/x64/runner/
@@ -58,42 +93,81 @@ jobs:
       - name: Archive Portable Release
         shell: pwsh
         run: |
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath build/windows/x64/runner/Release/${{env.WINDOWS_PORTABLE_NAME}}.zip
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath build/windows/x64/runner/Release/${{ env.WINDOWS_PORTABLE_NAME }}.zip
 
       - name: Upload Release Asset
         uses: actions/upload-artifact@v4
         with:
           name: artifact-windows
+          retention-days: 5
+          if-no-files-found: error
           path: |
-            build/windows/x64/runner/Output/${{env.WINDOWS_INSTALLER_NAME}}.exe
-            build/windows/x64/runner/Release/${{env.WINDOWS_PORTABLE_NAME}}.zip
+            build/windows/x64/runner/Output/${{ env.WINDOWS_INSTALLER_NAME }}.exe
+            build/windows/x64/runner/Release/${{ env.WINDOWS_PORTABLE_NAME }}.zip
 
   build-macos:
     # The type of runner that the job will run on
     runs-on: macos-latest
+    timeout-minutes: 30
 
     env:
       # The name of the app
-      MACOS_APP_NAME: AlistHelper_app_${{ github.ref_name }}_macos-x86_64
-      DMG_NAME: AlistHelper_${{ github.ref_name }}_macos.dmg
+      MACOS_APP_NAME: AlistHelper_${{ github.ref_name }}_macos-universal
+      DMG_NAME: AlistHelper_${{ github.ref_name }}_macos-universal.dmg
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4
 
-      - name: Install Flutter
+      - name: Read Flutter version from pubspec.yaml
+        id: flutter-version
+        shell: bash
+        run: |
+          VERSION=$(awk '{sub(/\r$/, "")} /^environment:/{in_env=1; next} /^[^ \t#]/{in_env=0} in_env && /^[ \t]+flutter:/{if (match($0, /[0-9]+\.[0-9]+\.[0-9]+/)) { print substr($0, RSTART, RLENGTH); exit }}' pubspec.yaml)
+          if [ -z "$VERSION" ]; then
+            echo "Failed to extract Flutter version from pubspec.yaml" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved Flutter version: $VERSION"
+
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+          pub-cache: true
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-${{ hashFiles('pubspec.lock') }}"
 
-      - name: Build
-        run: |
-          flutter config --enable-macos-desktop
-          flutter pub get
-          dart run slang
-          dart run build_runner build --delete-conflicting-outputs
-          flutter build macos
+      - name: Cache build_runner
+        uses: actions/cache@v4
+        with:
+          path: .dart_tool/build
+          key: build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-${{ hashFiles('lib/**/*.dart') }}
+          restore-keys: |
+            build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}-
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: cocoapods-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            cocoapods-${{ runner.os }}-
+
+      - name: Enable desktop & get dependencies
+        run: flutter config --enable-macos-desktop && flutter pub get
+
+      - name: Generate localization
+        run: dart run slang
+
+      - name: Run build_runner
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build macOS
+        run: flutter build macos
 
       - name: Archive App
         run: |
@@ -105,6 +179,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: artifact-macos
+          retention-days: 5
+          if-no-files-found: error
           path: |
             build/macos/Build/Products/Release/${{ env.DMG_NAME }}
             build/macos/Build/Products/Release/${{ env.MACOS_APP_NAME }}.tar.gz
@@ -112,6 +188,7 @@ jobs:
   release:
     needs: [build-windows, build-macos]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v4
         with:
