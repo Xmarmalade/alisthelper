@@ -5,7 +5,7 @@ import 'package:alisthelper/widgets/pages/alist_helper_page.dart';
 import 'package:alisthelper/widgets/pages/rclone_page.dart';
 import 'package:alisthelper/widgets/responsive_builder.dart';
 import 'package:alisthelper/widgets/pages/settings_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:alisthelper/i18n/strings.g.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

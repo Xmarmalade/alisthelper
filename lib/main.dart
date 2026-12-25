@@ -12,9 +12,8 @@ import 'package:alisthelper/utils/native/tray_helper.dart';
 import 'package:alisthelper/utils/native/tray_manager.dart';
 import 'package:alisthelper/utils/native/window_watcher.dart';
 import 'package:alisthelper/widgets/pages/home.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 Future<void> main(List<String> args) async {
   final persistenceService = await preInit(args);

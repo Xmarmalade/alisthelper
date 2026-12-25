@@ -1,6 +1,6 @@
 import 'package:alisthelper/i18n/strings.g.dart';
 import 'package:alisthelper/utils/native/auto_start_helper.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:alisthelper/model/settings_state.dart';
 import 'package:alisthelper/provider/persistence_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

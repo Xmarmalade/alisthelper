@@ -3,7 +3,7 @@ import 'package:alisthelper/model/settings_state.dart';
 import 'package:alisthelper/model/updater_state.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
 import 'package:alisthelper/provider/updater_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ChooseRclonePackage extends ConsumerStatefulWidget {

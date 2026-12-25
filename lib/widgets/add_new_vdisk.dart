@@ -3,7 +3,7 @@ import 'package:alisthelper/model/virtual_disk_state.dart';
 import 'package:alisthelper/provider/alist_provider.dart';
 import 'package:alisthelper/provider/rclone_provider.dart';
 import 'package:alisthelper/utils/textutils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // a lite provider bool to switch : autoMount and a setter

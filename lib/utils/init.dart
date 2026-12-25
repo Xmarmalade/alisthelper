@@ -9,7 +9,7 @@ import 'package:alisthelper/provider/settings_provider.dart';
 import 'package:alisthelper/provider/window_dimensions_provider.dart';
 import 'package:alisthelper/utils/native/tray_helper.dart';
 import 'package:alisthelper/utils/native/window_helper.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Pre-initializes the app.

@@ -10,7 +10,7 @@ import 'package:alisthelper/widgets/responsive_builder.dart';
 import 'package:alisthelper/widgets/theme_tile.dart';
 import 'package:alisthelper/widgets/toggle_tile.dart';
 import 'package:alisthelper/widgets/working_directory_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class SettingsPage extends StatelessWidget {

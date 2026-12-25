@@ -7,7 +7,7 @@ import 'package:alisthelper/widgets/logs_viewer.dart';
 import 'package:alisthelper/widgets/responsive_builder.dart';
 import 'package:alisthelper/widgets/sponsor_btn.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AlistHelperPage extends ConsumerWidget {

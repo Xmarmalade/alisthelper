@@ -10,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.14.0
   collection: ^1.19.0
   shared_preferences: ^2.5.4
   flutter_riverpod: ^3.3.1
