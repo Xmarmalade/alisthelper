@@ -3,11 +3,10 @@ import 'package:alisthelper/model/virtual_disk_state.dart';
 import 'package:alisthelper/provider/rclone_provider.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
 import 'package:alisthelper/widgets/add_new_vdisk.dart';
-
 import 'package:alisthelper/widgets/button_card.dart';
 import 'package:alisthelper/widgets/responsive_builder.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class RclonePage extends ConsumerWidget {
@@ -17,40 +16,42 @@ class RclonePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final rclone = ref.watch(rcloneProvider);
+    final (rcloneDirectory, webdavAccount) = ref.watch(
+      settingsProvider.select((s) => (s.rcloneDirectory, s.webdavAccount)),
+    );
+    final vdList = ref.watch(rcloneProvider.select((s) => s.vdList));
     final String message;
 
-    if (settings.rcloneDirectory == '' && settings.webdavAccount == '') {
+    if (rcloneDirectory == '' && webdavAccount == '') {
       message =
           '${t.settings.rcloneSettings.rcloneDirNotSet}\n${t.settings.rcloneSettings.rcloneWebdavNotSet}';
-    } else if (settings.rcloneDirectory == '') {
+    } else if (rcloneDirectory == '') {
       message = t.settings.rcloneSettings.rcloneDirNotSet;
-    } else if (settings.webdavAccount == '') {
+    } else if (webdavAccount == '') {
       message = t.settings.rcloneSettings.rcloneWebdavNotSet;
     } else {
       message = 'Error\nPlease check your settings';
     }
 
     return Scaffold(
-        appBar: (sizingInformation.isDesktop
-            ? null
-            : AppBar(
-                title: const Text('Rclone',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-              )),
-        body: (settings.rcloneDirectory == '' || settings.webdavAccount == '')
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Text(message,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 18)),
-                ),
-              )
-            : Center(
-                child: Container(
+      appBar: (sizingInformation.isDesktop
+          ? null
+          : AppBar(
+              title: const Text('Rclone',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+            )),
+      body: (rcloneDirectory == '' || webdavAccount == '')
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Text(message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 18)),
+              ),
+            )
+          : Center(
+              child: Container(
                 constraints: const BoxConstraints(maxWidth: 800),
                 child: Column(
                   children: [
@@ -58,31 +59,33 @@ class RclonePage extends ConsumerWidget {
                       title: Text(t.home.options,
                           style: const TextStyle(
                               fontWeight: FontWeight.w600, fontSize: 18)),
-                      trailing: HelpButton(),
+                      trailing: const HelpButton(),
                     ),
                     const RcloneMultiButtonCard(),
                     ListTile(
-                        title: Text(t.home.manage,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 18)),
-                        trailing: AddNewRcloneDisk()),
+                      title: Text(t.home.manage,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 18)),
+                      trailing: const AddNewRcloneDisk(),
+                    ),
                     Expanded(
-                      child: (rclone.vdList.isEmpty)
-                          ? NoVdisks()
+                      child: (vdList.isEmpty)
+                          ? const NoVdisks()
                           : Padding(
                               padding: const EdgeInsets.only(top: 5, bottom: 5),
                               child: ListView.builder(
-                                itemCount: rclone.vdList.length,
+                                itemCount: vdList.length,
                                 itemBuilder: (context, index) {
-                                  return RcloneVirtualDisk(
-                                      vd: rclone.vdList[index]);
+                                  return RcloneVirtualDisk(vd: vdList[index]);
                                 },
                               ),
                             ),
                     )
                   ],
                 ),
-              )));
+              ),
+            ),
+    );
   }
 }
 
@@ -108,10 +111,11 @@ class HelpButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextButton.icon(
-        onPressed: () => launchUrl(
-            Uri.parse('https://github.com/Xmarmalade/alisthelper/wiki')),
-        icon: Icon(Icons.info_outline_rounded),
-        label: Text(t.button.docs));
+      onPressed: () =>
+          launchUrl(Uri.parse('https://github.com/Xmarmalade/alisthelper/wiki')),
+      icon: const Icon(Icons.info_outline_rounded),
+      label: Text(t.button.docs),
+    );
   }
 }
 
@@ -125,13 +129,15 @@ class RcloneVirtualDisk extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rcloneNotifier = ref.watch(rcloneProvider.notifier);
+    final isRcloneRunning = ref.watch(
+      rcloneProvider.select((s) => s.isRunning),
+    );
 
     return Card(
       margin: const EdgeInsets.fromLTRB(20, 5, 20, 5),
       child: ListTile(
         titleAlignment: ListTileTitleAlignment.center,
-        leading: Icon(Icons.settings_system_daydream),
+        leading: const Icon(Icons.settings_system_daydream),
         title: Text(vd.name.toUpperCase(),
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
         subtitle: Text(
@@ -143,8 +149,6 @@ class RcloneVirtualDisk extends ConsumerWidget {
             IconButton(
               icon: const Icon(Icons.delete),
               onPressed: () {
-                //rcloneNotifier.deleteSpecific(vd);
-                // showDialog to confirm deletion
                 showDialog(
                   context: context,
                   builder: (context) => AlertDialog(
@@ -158,7 +162,7 @@ class RcloneVirtualDisk extends ConsumerWidget {
                       ),
                       TextButton(
                         onPressed: () {
-                          rcloneNotifier.deleteSpecific(vd);
+                          ref.read(rcloneProvider.notifier).deleteSpecific(vd);
                           Navigator.of(context).pop();
                         },
                         child: Text(t.button.yes),
@@ -172,10 +176,10 @@ class RcloneVirtualDisk extends ConsumerWidget {
               icon: vd.isMounted
                   ? const Icon(Icons.stop)
                   : const Icon(Icons.play_arrow),
-              onPressed: !ref.watch(rcloneProvider).isRunning
+              onPressed: !isRcloneRunning
                   ? null
                   : () {
-                      rcloneNotifier.toggleMount(vd);
+                      ref.read(rcloneProvider.notifier).toggleMount(vd);
                     },
             ),
           ],
