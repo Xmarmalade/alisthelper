@@ -1,13 +1,40 @@
 name: Nightly Build
 
 on:
-  push:
+  schedule:
+    # Run daily at 18:00 UTC (02:00 UTC+8)
+    - cron: "0 18 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check_changes.outputs.should_build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for new commits since last beta tag
+        id: check_changes
+        run: |
+          HEAD_SHA=$(git rev-parse HEAD)
+          BETA_SHA=$(git rev-list -n 1 beta 2>/dev/null || true)
+          echo "HEAD: $HEAD_SHA"
+          echo "beta: ${BETA_SHA:-<none>}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$BETA_SHA" ] || [ "$HEAD_SHA" != "$BETA_SHA" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build-windows:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
     runs-on: windows-latest
     outputs:
       date: ${{ steps.date.outputs.date }}
@@ -48,6 +75,8 @@ jobs:
             Release-windows-x64-${{ steps.date.outputs.date }}-${{ github.sha }}.zip
 
   build-macos:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
     runs-on: macos-latest
     outputs:
       date: ${{ steps.date.outputs.date }}
