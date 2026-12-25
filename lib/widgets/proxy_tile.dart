@@ -8,12 +8,8 @@ class ProxyTile extends ConsumerWidget {
   const ProxyTile({super.key});
 
   @override
-  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final alistNotifier = ref.read(alistProvider.notifier);
-    final TextEditingController proxyController =
-        TextEditingController(text: settings.proxy);
+    final currentProxy = ref.watch(settingsProvider.select((s) => s.proxy));
 
     return ListTile(
       contentPadding: const EdgeInsets.fromLTRB(20, 5, 20, 5),
@@ -21,15 +17,15 @@ class ProxyTile extends ConsumerWidget {
         t.settings.alistSettings.proxy.title,
         style: const TextStyle(fontWeight: FontWeight.w500),
       ),
-      subtitle: Text((settings.proxy.toString() != '')
-          ? settings.proxy.toString()
+      subtitle: Text((currentProxy != null && currentProxy.isNotEmpty)
+          ? currentProxy
           : t.settings.alistSettings.proxy.hint),
       trailing: FilledButton.tonal(
         onPressed: () async {
+          final proxyController = TextEditingController(text: currentProxy);
           final String? proxy = await showDialog<String>(
-            context: context, // use the new context variable here
+            context: context,
             builder: (BuildContext context) {
-              // use the new context variable here
               return AlertDialog(
                 title: Text(t.settings.alistSettings.proxy.title),
                 content: Column(
@@ -39,9 +35,9 @@ class ProxyTile extends ConsumerWidget {
                     TextField(
                       controller: proxyController,
                       decoration: InputDecoration(
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                           labelText: t.settings.alistSettings.proxy.title,
-                          hintText: "http://yourproxy:port",
+                          hintText: 'http://yourproxy:port',
                           helperText: t.settings.alistSettings.proxy.hint),
                     ),
                   ],
@@ -52,9 +48,8 @@ class ProxyTile extends ConsumerWidget {
                     child: Text(t.button.cancel),
                   ),
                   FilledButton.tonal(
-                    onPressed: () async {
-                      final proxy = proxyController.text;
-                      Navigator.of(context).pop(proxy);
+                    onPressed: () {
+                      Navigator.of(context).pop(proxyController.text);
                     },
                     child: Text(t.button.ok),
                   ),
@@ -62,11 +57,11 @@ class ProxyTile extends ConsumerWidget {
               );
             },
           );
-          if (proxy != null && proxy != settings.proxy) {
-            //check url is vaild for http://yourproxy:port
+          proxyController.dispose();
+          if (proxy != null && proxy != currentProxy) {
             try {
-              if (Uri.parse(proxy).isAbsolute || proxy == '') {
-                await alistNotifier.setProxy(proxy);
+              if (Uri.parse(proxy).isAbsolute || proxy.isEmpty) {
+                await ref.read(alistProvider.notifier).setProxy(proxy);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -81,7 +76,6 @@ class ProxyTile extends ConsumerWidget {
                       content: Text(t.settings.alistSettings.proxy.error),
                     ),
                   );
-                  proxyController.text = settings.proxy.toString();
                 }
               }
             } on Exception catch (e) {
@@ -92,7 +86,6 @@ class ProxyTile extends ConsumerWidget {
                         t.settings.alistSettings.proxy.error + e.toString()),
                   ),
                 );
-                proxyController.text = settings.proxy.toString();
               }
             }
           }

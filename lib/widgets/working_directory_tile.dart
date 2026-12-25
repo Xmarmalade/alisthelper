@@ -1,12 +1,11 @@
 import 'dart:io';
 
 import 'package:alisthelper/i18n/strings.g.dart';
-import 'package:alisthelper/model/settings_state.dart';
 import 'package:alisthelper/provider/alist_provider.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
 import 'package:file_selector/file_selector.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class WorkingDirectoryTile extends ConsumerWidget {
@@ -21,10 +20,9 @@ class WorkingDirectoryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final alistNotifier = ref.read(alistProvider.notifier);
-    final TextEditingController workingDirectoryController =
-        TextEditingController(text: settings.workingDirectory);
+    final workingDirectory = ref.watch(
+      settingsProvider.select((s) => s.workingDirectory),
+    );
 
     return ListTile(
       contentPadding: const EdgeInsets.fromLTRB(20, 5, 20, 5),
@@ -32,24 +30,25 @@ class WorkingDirectoryTile extends ConsumerWidget {
         t.settings.alistSettings.workingDirectory.title,
         style: const TextStyle(fontWeight: FontWeight.w500),
       ),
-      subtitle: Text(settings.workingDirectory),
+      subtitle: Text(workingDirectory),
       trailing: FilledButton.tonal(
         onPressed: () async {
+          final workingDirectoryController =
+              TextEditingController(text: workingDirectory);
           final String? path = await showDialog<String>(
-            context: context, // use the new context variable here
+            context: context,
             builder: (BuildContext context) {
-              // use the new context variable here
               return AlertDialog(
                 title: Text(t.settings.alistSettings.workingDirectory.title),
                 content: TextField(
                   controller: workingDirectoryController,
                   decoration: InputDecoration(
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                     labelText:
                         t.settings.alistSettings.workingDirectory.description,
                     helperText: t.settings.alistSettings.workingDirectory.hint,
                     suffixIcon: IconButton(
-                      icon: Icon(Icons.folder_open_rounded),
+                      icon: const Icon(Icons.folder_open_rounded),
                       onPressed: () async {
                         final String? selectedDirectory =
                             await getDirectoryPath();
@@ -72,7 +71,7 @@ class WorkingDirectoryTile extends ConsumerWidget {
                       final directory =
                           Directory(workingDirectoryController.text);
                       final String programName =
-                          Platform.isWindows ? "alist.exe" : "alist";
+                          Platform.isWindows ? 'alist.exe' : 'alist';
                       try {
                         final List<FileSystemEntity> files =
                             await directory.list().toList();
@@ -90,8 +89,7 @@ class WorkingDirectoryTile extends ConsumerWidget {
                             );
                           }
                         } else {
-                          workingDirectoryController.text =
-                              settings.workingDirectory;
+                          workingDirectoryController.text = workingDirectory;
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -118,14 +116,15 @@ class WorkingDirectoryTile extends ConsumerWidget {
               );
             },
           );
+          workingDirectoryController.dispose();
           if (path != null) {
-            await alistNotifier.setWorkDir(path);
+            await ref.read(alistProvider.notifier).setWorkDir(path);
           }
         },
         child: Text(t.button.select),
       ),
       onLongPress: () {
-        openDirectory(settings.workingDirectory);
+        openDirectory(workingDirectory);
       },
     );
   }
@@ -142,12 +141,10 @@ class RcloneDirectoryTile extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, ref) {
-    final SettingsState settings = ref.watch(settingsProvider);
-    final SettingsNotifier settingsNotifier =
-        ref.read(settingsProvider.notifier);
-    final TextEditingController rcloneDirectoryController =
-        TextEditingController(text: settings.rcloneDirectory);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rcloneDirectory = ref.watch(
+      settingsProvider.select((s) => s.rcloneDirectory),
+    );
 
     return ListTile(
       contentPadding: const EdgeInsets.fromLTRB(20, 5, 20, 5),
@@ -155,29 +152,29 @@ class RcloneDirectoryTile extends ConsumerWidget {
         t.settings.alistSettings.workingDirectory.title,
         style: const TextStyle(fontWeight: FontWeight.w500),
       ),
-      subtitle: Text(settings.rcloneDirectory),
+      subtitle: Text(rcloneDirectory),
       trailing: FilledButton.tonal(
         onPressed: () async {
+          final rcloneDirectoryController =
+              TextEditingController(text: rcloneDirectory);
           final String? path = await showDialog<String>(
-            context: context, // use the new context variable here
+            context: context,
             builder: (BuildContext context) {
-              // use the new context variable here
               return AlertDialog(
                 title: Text(t.settings.alistSettings.workingDirectory.title),
                 content: Wrap(
                   children: [
-                    //Text(t.settings.alistSettings.workingDirectory.hint),
                     TextField(
                       controller: rcloneDirectoryController,
                       decoration: InputDecoration(
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
                         labelText: t.settings.alistSettings.workingDirectory
                             .description,
                         hintText: 'home/user/rclone',
                         helperText:
                             t.settings.alistSettings.workingDirectory.hint,
                         suffixIcon: IconButton(
-                          icon: Icon(Icons.folder_open_rounded),
+                          icon: const Icon(Icons.folder_open_rounded),
                           onPressed: () async {
                             final String? selectedDirectory =
                                 await getDirectoryPath();
@@ -203,7 +200,7 @@ class RcloneDirectoryTile extends ConsumerWidget {
                       final directory =
                           Directory(rcloneDirectoryController.text);
                       final String programName =
-                          Platform.isWindows ? "rclone.exe" : "rclone";
+                          Platform.isWindows ? 'rclone.exe' : 'rclone';
                       try {
                         final List<FileSystemEntity> files =
                             await directory.list().toList();
@@ -221,8 +218,7 @@ class RcloneDirectoryTile extends ConsumerWidget {
                             );
                           }
                         } else {
-                          rcloneDirectoryController.text =
-                              settings.workingDirectory;
+                          rcloneDirectoryController.text = rcloneDirectory;
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -249,14 +245,15 @@ class RcloneDirectoryTile extends ConsumerWidget {
               );
             },
           );
+          rcloneDirectoryController.dispose();
           if (path != null) {
-            await settingsNotifier.setRcloneDirectory(path);
+            await ref.read(settingsProvider.notifier).setRcloneDirectory(path);
           }
         },
         child: Text(t.button.select),
       ),
       onLongPress: () {
-        openDirectory(settings.rcloneDirectory);
+        openDirectory(rcloneDirectory);
       },
     );
   }

@@ -28,7 +28,7 @@ class RcloneLogsPage extends ConsumerWidget {
               padding: const EdgeInsets.all(8.0),
               child: Card(
                 child: LogsViewer(
-                  output: ref.watch(rcloneProvider).output,
+                  output: ref.watch(rcloneProvider.select((s) => s.output)),
                 ),
               ),
             ),

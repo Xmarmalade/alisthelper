@@ -10,8 +10,8 @@ import 'package:alisthelper/widgets/responsive_builder.dart';
 import 'package:alisthelper/widgets/theme_tile.dart';
 import 'package:alisthelper/widgets/toggle_tile.dart';
 import 'package:alisthelper/widgets/working_directory_tile.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.sizingInformation});
@@ -20,34 +20,43 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: (sizingInformation.isDesktop
-            ? null
-            : AppBar(
-                title: Text(t.tabs.settings,
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-              )),
-        body: const SettingsTab());
+      appBar: (sizingInformation.isDesktop
+          ? null
+          : AppBar(
+              title: Text(t.tabs.settings,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+            )),
+      body: const SettingsTab(),
+    );
   }
 }
 
-class SettingsTab extends ConsumerStatefulWidget {
+class SettingsTab extends ConsumerWidget {
   const SettingsTab({super.key});
 
   @override
-  ConsumerState<SettingsTab> createState() => _SettingsTabState();
-}
-
-class _SettingsTabState extends ConsumerState<SettingsTab> {
-  @override
-  void initState() {
-    super.initState();
-    //final settings = ref.watch(settingsProvider);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = ref.watch(settingsProvider);
-    final settingsNotifier = ref.read(settingsProvider.notifier);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (
+      themeColor,
+      saveWindowPlacement,
+      minimizeToTray,
+      autoStart,
+      autoStartLaunchMinimized,
+      autoStartAlist,
+      autoStartRclone,
+      startAfterAlist,
+    ) = ref.watch(
+      settingsProvider.select((s) => (
+            s.themeColor,
+            s.saveWindowPlacement,
+            s.minimizeToTray,
+            s.autoStart,
+            s.autoStartLaunchMinimized,
+            s.autoStartAlist,
+            s.autoStartRclone,
+            s.startAfterAlist,
+          )),
+    );
 
     return Center(
       child: Container(
@@ -61,13 +70,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                     title: Text(t.settings.interfaceSettings.title,
                         style: const TextStyle(
                             fontWeight: FontWeight.w600, fontSize: 18))),
-                ChangeThemeModeTile(),
-                ChangeThemeColorTile(),
+                const ChangeThemeModeTile(),
+                const ChangeThemeColorTile(),
                 ListTile(
                   title: Text(t.settings.interfaceSettings.language),
                   leading: Icon(
                     Icons.language_rounded,
-                    color: settings.themeColor,
+                    color: themeColor,
                   ),
                   onTap: () => Navigator.push(
                       context,
@@ -85,34 +94,37 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         style: const TextStyle(
                             fontWeight: FontWeight.w600, fontSize: 18))),
                 CustomToggleTile(
-                  value: settings.saveWindowPlacement,
-                  onToggled: (value) =>
-                      settingsNotifier.setSaveWindowPlacement(value),
+                  value: saveWindowPlacement,
+                  onToggled: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setSaveWindowPlacement(value),
                   title:
                       t.settings.alistHelperSettings.saveWindowPlacement.title,
                   subtitle: t.settings.alistHelperSettings.saveWindowPlacement
                       .description,
                 ),
                 CustomToggleTile(
-                  value: settings.minimizeToTray,
-                  onToggled: (value) =>
-                      settingsNotifier.setMinimizeToTray(value),
+                  value: minimizeToTray,
+                  onToggled: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setMinimizeToTray(value),
                   title: t.settings.alistHelperSettings.minimizeToTray.title,
                   subtitle:
                       t.settings.alistHelperSettings.minimizeToTray.description,
                 ),
                 CustomToggleTile(
-                  value: settings.autoStart,
+                  value: autoStart,
                   onToggled: (value) =>
-                      ref.watch(settingsProvider.notifier).setAutoStart(value),
+                      ref.read(settingsProvider.notifier).setAutoStart(value),
                   title: t.settings.alistHelperSettings.autoStart.title,
                   subtitle:
                       t.settings.alistHelperSettings.autoStart.description,
                 ),
                 CustomToggleTile(
-                  value: settings.autoStartLaunchMinimized,
-                  onToggled: (value) =>
-                      settingsNotifier.setAutoStartLaunchMinimized(value),
+                  value: autoStartLaunchMinimized,
+                  onToggled: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setAutoStartLaunchMinimized(value),
                   title: t.settings.alistHelperSettings.autoStartLaunchMinimized
                       .title,
                   subtitle: t.settings.alistHelperSettings
@@ -129,15 +141,16 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         style: const TextStyle(
                             fontWeight: FontWeight.w600, fontSize: 18))),
                 CustomToggleTile(
-                  value: settings.autoStartAlist,
-                  onToggled: (value) =>
-                      settingsNotifier.setAutoStartAlist(value),
+                  value: autoStartAlist,
+                  onToggled: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setAutoStartAlist(value),
                   title: t.settings.alistSettings.autoStartAlist.title,
                   subtitle: t.settings.alistSettings.autoStartAlist.description,
                 ),
-                WorkingDirectoryTile(),
-                ProxyTile(),
-                AlistArgsTile(),
+                const WorkingDirectoryTile(),
+                const ProxyTile(),
+                const AlistArgsTile(),
                 Container(height: 10)
               ]),
             ),
@@ -149,24 +162,26 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         style: const TextStyle(
                             fontWeight: FontWeight.w600, fontSize: 18))),
                 CustomToggleTile(
-                  value: settings.autoStartRclone,
-                  onToggled: (value) =>
-                      settingsNotifier.setAutoStartRclone(value),
+                  value: autoStartRclone,
+                  onToggled: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setAutoStartRclone(value),
                   title: t.settings.rcloneSettings.autoStartAlist.title,
                   subtitle:
                       t.settings.rcloneSettings.autoStartAlist.description,
                 ),
                 CustomToggleTile(
-                  value: settings.startAfterAlist,
-                  onToggled: (value) =>
-                      settingsNotifier.setStartAfterAlist(value),
+                  value: startAfterAlist,
+                  onToggled: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setStartAfterAlist(value),
                   title: t.settings.rcloneSettings.startAfterAlist.title,
                   subtitle:
                       t.settings.rcloneSettings.startAfterAlist.description,
                 ),
-                RcloneDirectoryTile(),
-                RcloneArgsTile(),
-                RcloneMountAccountTile(),
+                const RcloneDirectoryTile(),
+                const RcloneArgsTile(),
+                const RcloneMountAccountTile(),
                 Container(height: 10)
               ]),
             ),

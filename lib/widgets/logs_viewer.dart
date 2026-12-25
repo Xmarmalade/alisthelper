@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LogListTile extends StatelessWidget {
   final String logText;
@@ -9,41 +8,59 @@ class LogListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    bool isWarning = logText.contains('WARN') ||
+    final bool isWarning = logText.contains('WARN') ||
         logText.contains('ERR') ||
         logText.contains('FATA') ||
         logText.contains('Exception') ||
         logText.contains('CRITICAL');
     return ListTile(
-        leading: Icon(isWarning ? Icons.warning : Icons.info,
-            color: isWarning ? Colors.amber : Colors.teal),
-        title: Text(logText),
-        trailing: IconButton(
-            icon: const Icon(Icons.copy),
-            onPressed: () => Clipboard.setData(ClipboardData(text: logText))));
+      leading: Icon(
+        isWarning ? Icons.warning : Icons.info,
+        color: isWarning ? Colors.amber : Colors.teal,
+      ),
+      title: Text(logText),
+      trailing: IconButton(
+        icon: const Icon(Icons.copy),
+        onPressed: () => Clipboard.setData(ClipboardData(text: logText)),
+      ),
+    );
   }
 }
 
-class LogsViewer extends ConsumerWidget {
+class LogsViewer extends StatefulWidget {
   final List<String> output;
-  final ScrollController scrollController = ScrollController();
 
-  LogsViewer({super.key, required this.output});
+  const LogsViewer({super.key, required this.output});
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void scrollDown() {
-      if (scrollController.hasClients) {
-        scrollController.jumpTo(scrollController.position.maxScrollExtent);
-      }
-    }
+  State<LogsViewer> createState() => _LogsViewerState();
+}
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => scrollDown());
+class _LogsViewerState extends State<LogsViewer> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollDown() {
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollDown());
     return ListView.builder(
-        shrinkWrap: true,
-        controller: scrollController,
-        itemCount: output.length,
-        itemBuilder: (context, index) {
-          return LogListTile(logText: output[index]);
-        });
+      shrinkWrap: true,
+      controller: _scrollController,
+      itemCount: widget.output.length,
+      itemBuilder: (context, index) {
+        return LogListTile(logText: widget.output[index]);
+      },
+    );
   }
 }
