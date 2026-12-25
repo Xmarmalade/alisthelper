@@ -102,13 +102,13 @@ class AddNewRcloneDisk extends ConsumerWidget {
 class AddRcloneDiskForm extends ConsumerWidget {
   const AddRcloneDiskForm({
     super.key,
-    required GlobalKey<FormState> formKey,
+    required this._formKey,
     required this.nameController,
     required this.pathController,
     required this.mountPointController,
     required this.extraFlagsController,
     required this.vd,
-  }) : _formKey = formKey;
+  });
 
   final GlobalKey<FormState> _formKey;
   final TextEditingController nameController;
