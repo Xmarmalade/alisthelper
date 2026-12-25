@@ -4,8 +4,8 @@ import 'package:alisthelper/i18n/strings.g.dart';
 import 'package:alisthelper/provider/alist_provider.dart';
 import 'package:alisthelper/provider/rclone_provider.dart';
 import 'package:alisthelper/widgets/pages/logs_page.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AlistMultiButtonCard extends ConsumerWidget {
@@ -13,11 +13,10 @@ class AlistMultiButtonCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final alistState = ref.watch(alistProvider);
-    final alistNotifier = ref.watch(alistProvider.notifier);
+    final isRunning = ref.watch(alistProvider.select((s) => s.isRunning));
 
     Future<void> openGUI() async {
-      final Uri url = Uri.parse(alistState.url);
+      final Uri url = Uri.parse(ref.read(alistProvider).url);
       if (!await launchUrl(url)) {
         throw Exception('Could not launch the $url');
       }
@@ -38,25 +37,32 @@ class AlistMultiButtonCard extends ConsumerWidget {
               spacing: 10.0,
               children: [
                 FilledButton.tonal(
-                    onPressed: alistState.isRunning
-                        ? null
-                        : () => alistNotifier.startAlist(),
-                    child: Text(t.alistOperation.startAlist)),
+                  onPressed: isRunning
+                      ? null
+                      : () => ref.read(alistProvider.notifier).startAlist(),
+                  child: Text(t.alistOperation.startAlist),
+                ),
                 FilledButton.tonal(
-                    onPressed: alistState.isRunning
-                        ? () => alistNotifier.endAlist()
-                        : null,
-                    child: Text(t.alistOperation.endAlist)),
+                  onPressed: isRunning
+                      ? () => ref.read(alistProvider.notifier).endAlist()
+                      : null,
+                  child: Text(t.alistOperation.endAlist),
+                ),
                 FilledButton.tonal(
-                    onPressed: alistState.isRunning ? openGUI : null,
-                    child: Text(t.alistOperation.openGUI)),
+                  onPressed: isRunning ? openGUI : null,
+                  child: Text(t.alistOperation.openGUI),
+                ),
                 FilledButton.tonal(
-                    onPressed: () => alistNotifier.genRandomPwd(),
-                    child: Text(t.alistOperation.genRandomPwd)),
+                  onPressed: () =>
+                      ref.read(alistProvider.notifier).genRandomPwd(),
+                  child: Text(t.alistOperation.genRandomPwd),
+                ),
                 FilledButton.tonal(
-                    onPressed: () =>
-                        alistNotifier.getAlistCurrentVersion(addToOutput: true),
-                    child: Text(t.alistOperation.getVersion)),
+                  onPressed: () => ref
+                      .read(alistProvider.notifier)
+                      .getAlistCurrentVersion(addToOutput: true),
+                  child: Text(t.alistOperation.getVersion),
+                ),
               ],
             ),
           ),
@@ -72,11 +78,9 @@ class RcloneMultiButtonCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rcloneState = ref.watch(rcloneProvider);
-    final rcloneNotifier = ref.watch(rcloneProvider.notifier);
-
-    // Assuming rcloneState.output is a list of strings
-    final unreadCount = rcloneState.output.length;
+    final (isRunning, unreadCount) = ref.watch(
+      rcloneProvider.select((s) => (s.isRunning, s.output.length)),
+    );
 
     return Card(
       margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
@@ -93,18 +97,22 @@ class RcloneMultiButtonCard extends ConsumerWidget {
               spacing: 10.0,
               children: [
                 FilledButton.tonal(
-                    onPressed: rcloneState.isRunning
-                        ? null
-                        : () => rcloneNotifier.startRclone(),
-                    child: Text(t.rcloneOperation.startRclone)),
+                  onPressed: isRunning
+                      ? null
+                      : () => ref.read(rcloneProvider.notifier).startRclone(),
+                  child: Text(t.rcloneOperation.startRclone),
+                ),
                 FilledButton.tonal(
-                    onPressed: rcloneState.isRunning
-                        ? () => rcloneNotifier.endRclone()
-                        : null,
-                    child: Text(t.rcloneOperation.endRclone)),
+                  onPressed: isRunning
+                      ? () => ref.read(rcloneProvider.notifier).endRclone()
+                      : null,
+                  child: Text(t.rcloneOperation.endRclone),
+                ),
                 FilledButton.tonal(
-                    onPressed: () => rcloneNotifier.getRcloneInfo(),
-                    child: Text(t.rcloneOperation.getRcloneInfo)),
+                  onPressed: () =>
+                      ref.read(rcloneProvider.notifier).getRcloneInfo(),
+                  child: Text(t.rcloneOperation.getRcloneInfo),
+                ),
                 Badge(
                   isLabelVisible: unreadCount > 0,
                   label: Text(unreadCount.toString()),
@@ -112,7 +120,7 @@ class RcloneMultiButtonCard extends ConsumerWidget {
                     onPressed: () {
                       showDialog(
                         context: context,
-                        builder: (context) => Dialog.fullscreen(
+                        builder: (context) => const Dialog.fullscreen(
                           child: RcloneLogsPage(),
                         ),
                       );
