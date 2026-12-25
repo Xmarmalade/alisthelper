@@ -162,17 +162,15 @@ Future<void> showFromTray() async {
 }
 
 Future<void> startAlist(WidgetRef ref) async {
-  final alistNotifier = ref.watch(alistProvider.notifier);
-  alistNotifier.startAlist();
+  await ref.read(alistProvider.notifier).startAlist();
 }
 
 Future<void> endAlist(WidgetRef ref) async {
-  final alistNotifier = ref.watch(alistProvider.notifier);
-  alistNotifier.endAlist();
+  await ref.read(alistProvider.notifier).endAlist();
 }
 
 Future<void> openGUI(WidgetRef ref) async {
-  final alistState = ref.watch(alistProvider);
+  final alistState = ref.read(alistProvider);
   final Uri url = Uri.parse(alistState.url);
   if (!await launchUrl(url)) {
     throw Exception('Could not launch the $url');

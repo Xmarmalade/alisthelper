@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:alisthelper/i18n/strings.g.dart';
-import 'package:alisthelper/provider/alist_helper_provider.dart';
 import 'package:alisthelper/provider/alist_provider.dart';
 import 'package:alisthelper/provider/persistence_provider.dart';
 import 'package:alisthelper/provider/rclone_provider.dart';
@@ -78,30 +77,29 @@ Future<PersistenceService> preInit(List<String> args) async {
 /// Post-initializes the app.
 /// Starts the Alist if the [Settings.autoStartAlist] is true.
 Future<void> postInit(WidgetRef ref) async {
-  final alistNotifier = ref.watch(alistProvider.notifier);
-  if (!ref.watch(settingsProvider).isFirstRun) {
+  final settings = ref.read(settingsProvider);
+  final alistNotifier = ref.read(alistProvider.notifier);
+
+  if (!settings.isFirstRun) {
     alistNotifier.getAlistCurrentVersion(addToOutput: false);
   }
-  final alistHelperNotifier = ref.watch(ahProvider.notifier);
-  alistHelperNotifier.getAlistHelperCurrentVersion();
 
-  if (ref.watch(settingsProvider).autoStartAlist &&
-      !ref.watch(alistProvider).isRunning) {
-    var alistNotifier = ref.watch(alistProvider.notifier);
+  if (settings.autoStartAlist && !ref.read(alistProvider).isRunning) {
     alistNotifier.startAlist();
   }
 
-  if (ref.watch(settingsProvider).autoStartRclone) {
-    if (ref.watch(settingsProvider).startAfterAlist) {
-      //wait 3 second
+  if (settings.autoStartRclone) {
+    if (settings.startAfterAlist) {
+      // wait 3 seconds
       await Future.delayed(const Duration(seconds: 3));
-      if (ref.watch(alistProvider).isRunning) {
-        var rcloneNotifier = ref.watch(rcloneProvider.notifier);
-        rcloneNotifier.startRclone();
+      if (!ref.context.mounted) {
+        return;
+      }
+      if (ref.read(alistProvider).isRunning) {
+        ref.read(rcloneProvider.notifier).startRclone();
       }
     } else {
-      var rcloneNotifier = ref.watch(rcloneProvider.notifier);
-      rcloneNotifier.startRclone();
+      ref.read(rcloneProvider.notifier).startRclone();
     }
   }
 }

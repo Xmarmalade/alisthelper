@@ -1,51 +1,75 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
+
+import 'package:alisthelper/model/release_info.dart';
 import 'package:alisthelper/model/updater_state.dart';
 import 'package:alisthelper/provider/rclone_provider.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
 import 'package:alisthelper/utils/native/file_helper.dart';
 import 'package:alisthelper/utils/textutils.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
 final updaterProvider =
     NotifierProvider<UpdaterNotifier, UpdaterState>(UpdaterNotifier.new);
 
+final rcloneLatestReleaseProvider =
+    AsyncNotifierProvider<RcloneLatestReleaseNotifier, ReleaseInfo?>(
+        RcloneLatestReleaseNotifier.new);
+
 class UpdaterNotifier extends Notifier<UpdaterState> {
-  Dio dio = Dio();
-  Logger logger = Logger();
+  final Dio _dio = Dio();
+  final Logger _logger = Logger();
+  final Set<StreamSubscription<List<int>>> _subscriptions = {};
 
   @override
   UpdaterState build() {
-    return UpdaterState(
-      rcloneDirectory: ref.watch(settingsProvider).rcloneDirectory,
-    );
+    ref.onDispose(() {
+      for (final sub in _subscriptions) {
+        unawaited(sub.cancel());
+      }
+      _subscriptions.clear();
+      _dio.close();
+    });
+    return const UpdaterState();
   }
 
-  Future<void> getRcloneInfo() async {
+  void _trackSubscription(StreamSubscription<List<int>> sub) {
+    _subscriptions.add(sub);
+    sub.onDone(() => _subscriptions.remove(sub));
+  }
+
+  String get _rcloneDirectory => ref.read(settingsProvider).rcloneDirectory;
+
+  Future<void> getRcloneCurrentVersion() async {
+    final rcloneDirectory = _rcloneDirectory;
     try {
-      Process process;
+      final Process process;
       if (Platform.isWindows) {
         process = await Process.start(
-            '${state.rcloneDirectory}\\rclone.exe', ['version'],
-            workingDirectory: state.rcloneDirectory);
+          '$rcloneDirectory\\rclone.exe',
+          ['version'],
+          workingDirectory: rcloneDirectory,
+        );
       } else {
         process = await Process.start(
-            '${state.rcloneDirectory}/rclone', ['version'],
-            workingDirectory: state.rcloneDirectory);
+          '$rcloneDirectory/rclone',
+          ['version'],
+          workingDirectory: rcloneDirectory,
+        );
       }
-      process.stdout.listen((data) {
-        String text = TextUtils.stdDecode(data, false);
+      _trackSubscription(process.stdout.listen((data) {
+        if (!ref.mounted) return;
+        final text = TextUtils.stdDecode(data, false);
         _parseVersion(text);
-      });
-      process.stderr.listen((data) {
-        String text = TextUtils.stdDecode(data, false);
-        logger.e('stderr: $text');
-      });
+      }));
+      _trackSubscription(process.stderr.listen((data) {
+        final text = TextUtils.stdDecode(data, false);
+        _logger.e('stderr: $text');
+      }));
     } on ProcessException catch (e) {
-      logger.e('ProcessException: $e');
+      _logger.e('ProcessException: $e');
     }
   }
 
@@ -54,80 +78,90 @@ class UpdaterNotifier extends Notifier<UpdaterState> {
     final match = versionRegExp.firstMatch(output);
     if (match != null) {
       final version = 'v${match.group(1)}';
-      logger.e('Current version: $version');
+      _logger.d('Current version: $version');
       state = state.copyWith(rcloneCurrentVersion: version);
     }
   }
 
-  Future<void> getRcloneCurrentVersion() async {
-    await getRcloneInfo();
-  }
-
-  Future<void> fetchLatestVersion() async {
-    final response = await http.get(Uri.parse(
-        'https://api.github.com/repos/rclone/rclone/releases/latest'));
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    try {
-      String latest = json['tag_name'];
-      List assets = json['assets'];
-      String platformKey = Platform.isWindows
-          ? 'windows'
-          : (Platform.isMacOS ? 'darwin' : 'linux');
-      List<Map> assetsForSpecificPlatform = [];
-      for (Map asset in assets) {
-        if (asset['name'].contains(platformKey)) {
-          //remove the asset if it's not for the current platform
-          assetsForSpecificPlatform.add(asset);
-        }
-      }
-      // Preventing uninitialized version string
-      if (state.rcloneCurrentVersion == "v1.0.0") {
-        getRcloneCurrentVersion();
-      }
-      state = state.copyWith(
-          rcloneLatestVersion: latest,
-          rcloneAssets: assetsForSpecificPlatform,
-          upgradeStatus: UpgradeStatus.idle);
-    } catch (e) {
-      throw Exception(
-          '$e\nFailed to get latest version when fetching: ${json.toString()}');
-    }
-  }
-
   Future<void> installRclone(String downloadLink) async {
+    final rcloneDirectory = _rcloneDirectory;
     state = state.copyWith(upgradeStatus: UpgradeStatus.installing);
-    String targetArchiveFile = '${state.rcloneDirectory}/rclonenew.zip';
-    await Dio().download(downloadLink, targetArchiveFile);
-    FileHelper.extractRclone(targetArchiveFile, state.rcloneDirectory);
-    await File(targetArchiveFile).delete();
-    getRcloneCurrentVersion();
-    state = state.copyWith(upgradeStatus: UpgradeStatus.complete);
-    //startAlist();
+    try {
+      final targetArchiveFile = '$rcloneDirectory/rclonenew.zip';
+      await _dio.download(downloadLink, targetArchiveFile);
+      FileHelper.extractRclone(targetArchiveFile, rcloneDirectory);
+      await File(targetArchiveFile).delete();
+      if (!ref.mounted) return;
+      await getRcloneCurrentVersion();
+      if (!ref.mounted) return;
+      state = state.copyWith(upgradeStatus: UpgradeStatus.complete);
+    } catch (_) {
+      if (ref.mounted) {
+        state = state.copyWith(upgradeStatus: UpgradeStatus.idle);
+      }
+      rethrow;
+    }
   }
 
   Future<void> upgradeRclone(String downloadLink) async {
+    final rcloneDirectory = _rcloneDirectory;
     state = state.copyWith(upgradeStatus: UpgradeStatus.installing);
-    String targetArchiveFile = '${state.rcloneDirectory}/rclonenew.zip';
-    String backupFolder = '${state.rcloneDirectory}/.old';
-    String currentAlist = Platform.isWindows
-        ? '${state.rcloneDirectory}/rclone.exe'
-        : '${state.rcloneDirectory}/rclone';
-    await Dio().download(downloadLink, targetArchiveFile);
-    ref.read(rcloneProvider.notifier).endRclone();
-    if (!await Directory(backupFolder).exists()) {
-      await Directory(backupFolder).create();
+    try {
+      final targetArchiveFile = '$rcloneDirectory/rclonenew.zip';
+      final backupFolder = '$rcloneDirectory/.old';
+      final currentRclone = Platform.isWindows
+          ? '$rcloneDirectory/rclone.exe'
+          : '$rcloneDirectory/rclone';
+      final backupFile = Platform.isWindows
+          ? '$backupFolder/rclone-${state.rcloneCurrentVersion}.exe'
+          : '$backupFolder/rclone-${state.rcloneCurrentVersion}';
+
+      await _dio.download(downloadLink, targetArchiveFile);
+      await ref.read(rcloneProvider.notifier).endRclone();
+      if (!await Directory(backupFolder).exists()) {
+        await Directory(backupFolder).create();
+      }
+      if (await File(backupFile).exists()) {
+        await File(backupFile).delete();
+      }
+      await File(currentRclone).rename(backupFile);
+      FileHelper.extractRclone(targetArchiveFile, rcloneDirectory);
+      await File(targetArchiveFile).delete();
+      if (!ref.mounted) return;
+      await getRcloneCurrentVersion();
+      if (!ref.mounted) return;
+      state = state.copyWith(upgradeStatus: UpgradeStatus.complete);
+    } catch (_) {
+      if (ref.mounted) {
+        state = state.copyWith(upgradeStatus: UpgradeStatus.idle);
+      }
+      rethrow;
     }
-    if (await File('$backupFolder/rclone-${state.rcloneCurrentVersion}.exe')
-        .exists()) {
-      await File('$backupFolder/rclone-${state.rcloneCurrentVersion}.exe')
-          .delete();
-    }
-    await File(currentAlist)
-        .rename('$backupFolder/rclone-${state.rcloneCurrentVersion}.exe');
-    FileHelper.extractRclone(
-        '${state.rcloneDirectory}/rclonenew.zip', state.rcloneDirectory);
-    await File(targetArchiveFile).delete();
-    getRcloneCurrentVersion();
-    state = state.copyWith(upgradeStatus: UpgradeStatus.complete);
+  }
+}
+
+class RcloneLatestReleaseNotifier extends AsyncNotifier<ReleaseInfo?> {
+  @override
+  FutureOr<ReleaseInfo?> build() => null;
+
+  Future<void> fetch() async {
+    state = const AsyncLoading();
+    final platformKey = Platform.isWindows
+        ? 'windows'
+        : (Platform.isMacOS ? 'darwin' : 'linux');
+    final result = await AsyncValue.guard(() async {
+      final release = await ReleaseInfo.fetchLatestFromGitHub(
+        repo: 'rclone/rclone',
+        platformKey: platformKey,
+      );
+      if (ref.mounted &&
+          ref.read(updaterProvider).rcloneCurrentVersion == 'v1.0.0') {
+        unawaited(
+            ref.read(updaterProvider.notifier).getRcloneCurrentVersion());
+      }
+      return release;
+    });
+    if (!ref.mounted) return;
+    state = result;
   }
 }

@@ -20,7 +20,7 @@ Future<void> main(List<String> args) async {
 
   runApp(ProviderScope(overrides: [
     persistenceProvider.overrideWithValue(persistenceService),
-    appArgumentsProvider.overrideWith((ref) => args),
+    appArgumentsProvider.overrideWithValue(args),
   ], child: TranslationProvider(child: const MyApp())));
 }
 
@@ -29,18 +29,18 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final alistNotifier = ref.watch(alistProvider.notifier);
-    final rcloneNotifier = ref.watch(rcloneProvider.notifier);
+    final (themeMode, themeColor) = ref.watch(
+      settingsProvider.select((s) => (s.themeMode, s.themeColor)),
+    );
     return TrayWatcher(
       child: WindowWatcher(
         onClose: () async {
           try {
-            if (ref.watch(settingsProvider).minimizeToTray) {
+            if (ref.read(settingsProvider).minimizeToTray) {
               await hideToTray();
             } else {
-              await alistNotifier.endAlist();
-              await rcloneNotifier.endRclone();
+              await ref.read(alistProvider.notifier).endAlist();
+              await ref.read(rcloneProvider.notifier).endRclone();
               exit(0);
             }
           } catch (e) {
@@ -52,9 +52,9 @@ class MyApp extends ConsumerWidget {
           locale: TranslationProvider.of(context).flutterLocale,
           supportedLocales: AppLocaleUtils.supportedLocales,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          themeMode: settings.themeMode,
-          theme: AlistHelperTheme(settings.themeColor).lightThemeData,
-          darkTheme: AlistHelperTheme(settings.themeColor).darkThemeData,
+          themeMode: themeMode,
+          theme: AlistHelperTheme(themeColor).lightThemeData,
+          darkTheme: AlistHelperTheme(themeColor).darkThemeData,
           home: const Home(),
         ),
       ),

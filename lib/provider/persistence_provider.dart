@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:alisthelper/i18n/strings.g.dart';
 
 final persistenceProvider = Provider<PersistenceService>((ref) {
-  throw Exception('persistenceProvider not initialized');
+  throw UnimplementedError('persistenceProvider must be overridden');
 });
 
 // Version of the storage

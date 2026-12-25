@@ -23,19 +23,14 @@ class WindowWatcher extends ConsumerStatefulWidget {
 class _WindowWatcherState extends ConsumerState<WindowWatcher> {
   static const Duration _saveBoundsDebounce = Duration(milliseconds: 400);
 
-  WindowDimensionsController? _dimensionsController;
   Window? _window;
   ListenerId? _listenerId;
   Timer? _saveBoundsTimer;
   Offset? _pendingPosition;
   Size? _pendingSize;
 
-  WindowDimensionsController _ensureDimensionsProvider() =>
-      ref.watch(windowDimensionProvider);
-
   @override
   Widget build(BuildContext context) {
-    _dimensionsController ??= _ensureDimensionsProvider();
     return widget.child;
   }
 
@@ -66,26 +61,30 @@ class _WindowWatcherState extends ConsumerState<WindowWatcher> {
   }
 
   Future<void> _flushPendingBounds() async {
+    if (!mounted) {
+      return;
+    }
     final position = _pendingPosition;
     final size = _pendingSize;
     _pendingPosition = null;
     _pendingSize = null;
 
+    final dimensionsController = ref.read(windowDimensionProvider);
     if (position != null && size != null) {
-      await _dimensionsController?.storeDimensions(
+      await dimensionsController.storeDimensions(
         windowOffset: position,
         windowSize: size,
       );
     } else if (position != null) {
-      await _dimensionsController?.storePosition(windowOffset: position);
+      await dimensionsController.storePosition(windowOffset: position);
     } else if (size != null) {
-      await _dimensionsController?.storeSize(windowSize: size);
+      await dimensionsController.storeSize(windowSize: size);
     }
   }
 
   Future<void> _handleWindowEvent(WindowEvent event) async {
     final window = _window;
-    if (window == null) {
+    if (window == null || !mounted) {
       return;
     }
 
@@ -102,7 +101,7 @@ class _WindowWatcherState extends ConsumerState<WindowWatcher> {
         _saveBoundsTimer?.cancel();
         _pendingPosition = null;
         _pendingSize = null;
-        await _dimensionsController?.storeDimensions(
+        await ref.read(windowDimensionProvider).storeDimensions(
           windowOffset: window.position.toOffset(),
           windowSize: window.size.toSize(),
         );
