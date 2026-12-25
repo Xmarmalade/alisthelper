@@ -1,30 +1,72 @@
 import 'package:alisthelper/i18n/strings.g.dart';
-import 'package:alisthelper/model/alist_state.dart';
-import 'package:alisthelper/model/updater_state.dart';
+import 'package:alisthelper/model/release_info.dart';
 import 'package:alisthelper/provider/alist_helper_provider.dart';
 import 'package:alisthelper/provider/alist_provider.dart';
 import 'package:alisthelper/provider/updater_provider.dart';
 import 'package:alisthelper/utils/textutils.dart';
 import 'package:alisthelper/widgets/choose_alist_package.dart';
 import 'package:alisthelper/widgets/choose_rclone_package.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class UpgradePage extends ConsumerStatefulWidget {
+class UpgradePage extends ConsumerWidget {
   const UpgradePage({super.key});
-  @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _UpgradePageState();
-}
 
-class _UpgradePageState extends ConsumerState<UpgradePage> {
+  void _showErrorSnackBar(BuildContext context, Object error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: error
+              .toString()
+              .split('\n')
+              .map((message) => Text(message, maxLines: 5))
+              .toList(),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final alistNotifier = ref.watch(alistProvider.notifier);
-    final alistState = ref.watch(alistProvider);
-    final alistHelperNotifier = ref.watch(ahProvider.notifier);
-    final alistHelperState = ref.watch(ahProvider);
-    final updaterState = ref.watch(updaterProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<AsyncValue<ReleaseInfo?>>(alistLatestReleaseProvider, (_, next) {
+      if (next.hasError) {
+        _showErrorSnackBar(context, next.error!);
+      }
+    });
+    ref.listen<AsyncValue<ReleaseInfo?>>(alistHelperLatestReleaseProvider,
+        (_, next) {
+      if (next.hasError) {
+        _showErrorSnackBar(context, next.error!);
+      }
+    });
+    ref.listen<AsyncValue<ReleaseInfo?>>(rcloneLatestReleaseProvider,
+        (_, next) {
+      if (next.hasError) {
+        _showErrorSnackBar(context, next.error!);
+      }
+    });
+
+    final alistCurrentVersion = ref.watch(
+      alistProvider.select((s) => s.currentVersion),
+    );
+    final alistReleaseAsync = ref.watch(alistLatestReleaseProvider);
+    final alistLatestVersion = alistReleaseAsync.value?.tagName;
+
+    final alistHelperCurrentVersion = ref.watch(
+      ahProvider.select((s) => s.currentVersion),
+    );
+    final alistHelperReleaseAsync = ref.watch(alistHelperLatestReleaseProvider);
+    final alistHelperLatestVersion = alistHelperReleaseAsync.value?.tagName;
+
+    final rcloneCurrentVersion = ref.watch(
+      updaterProvider.select((s) => s.rcloneCurrentVersion),
+    );
+    final rcloneReleaseAsync = ref.watch(rcloneLatestReleaseProvider);
+    final rcloneLatestVersion = rcloneReleaseAsync.value?.tagName;
 
     return Scaffold(
       appBar: AppBar(
@@ -33,293 +75,253 @@ class _UpgradePageState extends ConsumerState<UpgradePage> {
       ),
       body: Center(
         child: Container(
-            alignment: Alignment.center,
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: ListView(
-              children: [
-                //Alist Version
-                Card(
-                  margin: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-                  child: Column(children: [
-                    ListTile(
-                      title: Text(t.upgrade.alistVersion.title,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 18)),
+          alignment: Alignment.center,
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: ListView(
+            children: [
+              // Alist Version
+              Card(
+                margin: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+                child: Column(children: [
+                  ListTile(
+                    title: Text(t.upgrade.alistVersion.title,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 18)),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.alistVersion.currentVersion),
+                    subtitle: Text(alistCurrentVersion),
+                    trailing: FilledButton.tonal(
+                      onPressed: () async {
+                        await launchUrl(Uri.parse(
+                            'https://github.com/OpenListTeam/OpenList/releases'));
+                      },
+                      child: const Icon(Icons.link),
                     ),
-                    ListTile(
-                      title: Text(t.upgrade.alistVersion.currentVersion),
-                      subtitle: Consumer(
-                        builder: (context, watch, child) {
-                          return Text(alistState.currentVersion);
-                        },
-                      ),
-                      trailing: FilledButton.tonal(
-                        onPressed: () async {
-                          await launchUrl(Uri.parse(
-                              'https://github.com/OpenListTeam/OpenList/releases'));
-                        },
-                        child: const Icon(Icons.link),
-                      ),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.alistVersion.latestVersion),
+                    subtitle: Text(
+                      alistLatestVersion ?? t.upgrade.clickToCheck,
                     ),
-                    ListTile(
-                      title: Text(t.upgrade.alistVersion.latestVersion),
-                      subtitle: Text((alistState.latestVersion == 'v1.0.0')
-                          ? t.upgrade.clickToCheck
-                          : alistState.latestVersion),
-                      trailing: FilledButton.tonal(
-                        onPressed: () async {
-                          try {
-                            await alistNotifier.fetchLatestVersion();
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: e
-                                              .toString()
-                                              .split('\n')
-                                              .map((message) => Text(
-                                                    message,
-                                                    maxLines: 5,
-                                                  ))
-                                              .toList())));
+                    trailing: FilledButton.tonal(
+                      onPressed: alistReleaseAsync.isLoading
+                          ? null
+                          : () => ref
+                              .read(alistLatestReleaseProvider.notifier)
+                              .fetch(),
+                      child: alistReleaseAsync.isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.find_replace),
+                    ),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.upgrade),
+                    subtitle: Text(
+                      alistLatestVersion == null
+                          ? t.upgrade.checkFirst
+                          : (TextUtils.isNewVersion(
+                                  alistCurrentVersion, alistLatestVersion)
+                              ? t.upgrade.canUpgrade
+                              : t.upgrade.noUpgrade),
+                    ),
+                    trailing: UpgradeAlistButton(
+                      currentVersion: alistCurrentVersion,
+                      latestVersion: alistLatestVersion,
+                    ),
+                  ),
+                  Container(height: 10)
+                ]),
+              ),
+              // Alist Helper Version
+              Card(
+                margin: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+                child: Column(children: [
+                  ListTile(
+                    title: Text(t.upgrade.alistHelperVersion.title,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 18)),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.alistHelperVersion.currentVersion),
+                    subtitle: Text(alistHelperCurrentVersion),
+                    trailing: FilledButton.tonal(
+                      onPressed: () async {
+                        await launchUrl(Uri.parse(
+                            'https://github.com/Xmarmalade/alisthelper/releases'));
+                      },
+                      child: const Icon(Icons.link),
+                    ),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.alistHelperVersion.latestVersion),
+                    subtitle: Text(
+                      alistHelperLatestVersion ?? t.upgrade.clickToCheck,
+                    ),
+                    trailing: FilledButton.tonal(
+                      onPressed: alistHelperReleaseAsync.isLoading
+                          ? null
+                          : () => ref
+                              .read(alistHelperLatestReleaseProvider.notifier)
+                              .fetch(),
+                      child: alistHelperReleaseAsync.isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.find_replace),
+                    ),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.upgrade),
+                    subtitle: Text(
+                      alistHelperLatestVersion == null
+                          ? t.upgrade.checkFirst
+                          : (TextUtils.isNewVersion(alistHelperCurrentVersion,
+                                  alistHelperLatestVersion)
+                              ? t.upgrade.canUpgrade
+                              : t.upgrade.noUpgrade),
+                    ),
+                    trailing: FilledButton.tonal(
+                      onPressed: (alistHelperLatestVersion != null &&
+                              TextUtils.isNewVersion(alistHelperCurrentVersion,
+                                  alistHelperLatestVersion))
+                          ? () async {
+                              await launchUrl(Uri.parse(
+                                  'https://github.com/Xmarmalade/alisthelper/releases/latest'));
                             }
-                          }
-                        },
-                        child: const Icon(Icons.find_replace),
-                      ),
+                          : null,
+                      child: const Icon(Icons.open_in_browser_outlined),
                     ),
-                    ListTile(
-                      title: Text(t.upgrade.upgrade),
-                      subtitle: Text(
-                        (alistState.latestVersion == 'v1.0.0'
-                            ? t.upgrade.checkFirst
-                            : (TextUtils.isNewVersion(alistState.currentVersion,
-                                    alistState.latestVersion)
-                                ? t.upgrade.canUpgrade
-                                : t.upgrade.noUpgrade)),
-                      ),
-                      trailing: UpgradeAlistButton(alistState: alistState),
+                  ),
+                  Container(height: 10)
+                ]),
+              ),
+              // Rclone Version
+              Card(
+                margin: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+                child: Column(children: [
+                  ListTile(
+                    title: Text(t.upgrade.rcloneVersion.title,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 18)),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.rcloneVersion.currentVersion),
+                    subtitle: Text(rcloneCurrentVersion),
+                    trailing: FilledButton.tonal(
+                      onPressed: () async {
+                        await launchUrl(Uri.parse(
+                            'https://github.com/rclone/rclone/releases'));
+                      },
+                      child: const Icon(Icons.link),
                     ),
-                    Container(height: 10)
-                  ]),
-                ),
-                //Alist Helper Version
-                Card(
-                  margin: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-                  child: Column(children: [
-                    ListTile(
-                      title: Text(t.upgrade.alistHelperVersion.title,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 18)),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.rcloneVersion.latestVersion),
+                    subtitle: Text(
+                      rcloneLatestVersion ?? t.upgrade.clickToCheck,
                     ),
-                    ListTile(
-                      title: Text(t.upgrade.alistHelperVersion.currentVersion),
-                      subtitle: Consumer(
-                        builder: (context, watch, child) {
-                          return Text(alistHelperState.currentVersion);
-                        },
-                      ),
-                      trailing: FilledButton.tonal(
-                        onPressed: () async {
-                          await launchUrl(Uri.parse(
-                              'https://github.com/Xmarmalade/alisthelper/releases'));
-                        },
-                        child: const Icon(Icons.link),
-                      ),
+                    trailing: FilledButton.tonal(
+                      onPressed: rcloneReleaseAsync.isLoading
+                          ? null
+                          : () async {
+                              await ref
+                                  .read(updaterProvider.notifier)
+                                  .getRcloneCurrentVersion();
+                              await ref
+                                  .read(rcloneLatestReleaseProvider.notifier)
+                                  .fetch();
+                            },
+                      child: rcloneReleaseAsync.isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.find_replace),
                     ),
-                    ListTile(
-                      title: Text(t.upgrade.alistHelperVersion.latestVersion),
-                      subtitle: Text(
-                          (alistHelperState.latestVersion == 'v0.0.0')
-                              ? t.upgrade.clickToCheck
-                              : alistHelperState.latestVersion),
-                      trailing: FilledButton.tonal(
-                        onPressed: () async {
-                          try {
-                            await alistHelperNotifier
-                                .fetchAlistHelperLatestVersion();
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: e
-                                              .toString()
-                                              .split('\n')
-                                              .map((message) => Text(
-                                                    message,
-                                                    maxLines: 5,
-                                                  ))
-                                              .toList())));
-                            }
-                          }
-                        },
-                        child: const Icon(Icons.find_replace),
-                      ),
+                  ),
+                  ListTile(
+                    title: Text(t.upgrade.upgrade),
+                    subtitle: Text(
+                      rcloneLatestVersion == null
+                          ? t.upgrade.checkFirst
+                          : (TextUtils.isNewVersion(
+                                  rcloneCurrentVersion, rcloneLatestVersion)
+                              ? t.upgrade.canUpgrade
+                              : t.upgrade.noUpgrade),
                     ),
-                    ListTile(
-                      title: Text(t.upgrade.upgrade),
-                      subtitle: Text(
-                        (alistHelperState.latestVersion == 'v0.0.0'
-                            ? t.upgrade.checkFirst
-                            : (TextUtils.isNewVersion(
-                                    alistHelperState.currentVersion,
-                                    alistHelperState.latestVersion)
-                                ? t.upgrade.canUpgrade
-                                : t.upgrade.noUpgrade)),
-                      ),
-                      trailing: FilledButton.tonal(
-                        onPressed: (alistHelperState.latestVersion == 'v0.0.0'
-                            ? null
-                            : (TextUtils.isNewVersion(
-                                    alistHelperState.currentVersion,
-                                    alistHelperState.latestVersion)
-                                ? (() async {
-                                    await launchUrl(Uri.parse(
-                                        'https://github.com/Xmarmalade/alisthelper/releases/latest'));
-                                  })
-                                : null)),
-                        child: const Icon(Icons.open_in_browser_outlined),
-                      ),
+                    trailing: UpgradeButton(
+                      currentVersion: rcloneCurrentVersion,
+                      latestVersion: rcloneLatestVersion,
                     ),
-                    Container(height: 10)
-                  ]),
-                ),
-                //Rclone Version
-                Card(
-                  margin: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-                  child: Column(children: [
-                    ListTile(
-                      title: Text(t.upgrade.rcloneVersion.title,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 18)),
-                    ),
-                    ListTile(
-                      title: Text(t.upgrade.rcloneVersion.currentVersion),
-                      subtitle: Consumer(
-                        builder: (context, watch, child) {
-                          return Text(updaterState.rcloneCurrentVersion);
-                        },
-                      ),
-                      trailing: FilledButton.tonal(
-                        onPressed: () async {
-                          await launchUrl(Uri.parse(
-                              'https://github.com/rclone/rclone/releases'));
-                        },
-                        child: const Icon(Icons.link),
-                      ),
-                    ),
-                    ListTile(
-                      title: Text(t.upgrade.rcloneVersion.latestVersion),
-                      subtitle: Text(
-                          (updaterState.rcloneLatestVersion == 'v1.0.0')
-                              ? t.upgrade.clickToCheck
-                              : updaterState.rcloneLatestVersion),
-                      trailing: FilledButton.tonal(
-                        onPressed: () async {
-                          try {
-                            await ref
-                                .read(updaterProvider.notifier)
-                                .getRcloneCurrentVersion();
-
-                            await ref
-                                .read(updaterProvider.notifier)
-                                .fetchLatestVersion();
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: e
-                                              .toString()
-                                              .split('\n')
-                                              .map((message) => Text(
-                                                    message,
-                                                    maxLines: 5,
-                                                  ))
-                                              .toList())));
-                            }
-                          }
-                        },
-                        child: const Icon(Icons.find_replace),
-                      ),
-                    ),
-                    ListTile(
-                      title: Text(t.upgrade.upgrade),
-                      subtitle: Text(
-                        (updaterState.rcloneLatestVersion == 'v1.0.0'
-                            ? t.upgrade.checkFirst
-                            : (TextUtils.isNewVersion(
-                                    updaterState.rcloneCurrentVersion,
-                                    updaterState.rcloneLatestVersion)
-                                ? t.upgrade.canUpgrade
-                                : t.upgrade.noUpgrade)),
-                      ),
-                      trailing: UpgradeButton(
-                        updaterState: updaterState,
-                      ),
-                    ),
-                    Container(height: 10)
-                  ]),
-                ),
-              ],
-            )),
+                  ),
+                  Container(height: 10)
+                ]),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
 class UpgradeButton extends StatelessWidget {
-  const UpgradeButton({super.key, required this.updaterState});
+  const UpgradeButton({
+    super.key,
+    required this.currentVersion,
+    required this.latestVersion,
+  });
 
-  final UpdaterState updaterState;
+  final String currentVersion;
+  final String? latestVersion;
 
   @override
   Widget build(BuildContext context) {
+    final canUpgrade = latestVersion != null &&
+        TextUtils.isNewVersion(currentVersion, latestVersion!);
     return FilledButton.tonal(
-      onPressed: (updaterState.rcloneLatestVersion == 'v1.0.0'
-          ? null
-          : (TextUtils.isNewVersion(updaterState.rcloneCurrentVersion,
-                  updaterState.rcloneLatestVersion)
-              ? () => showDialog(
-                  context: context,
-                  builder: (context) {
-                    return const ChooseRclonePackage(isUpgrade: true);
-                  })
-              : null)),
+      onPressed: canUpgrade
+          ? () => showDialog(
+              context: context,
+              builder: (context) {
+                return const ChooseRclonePackage(isUpgrade: true);
+              })
+          : null,
       child: const Icon(Icons.file_download_outlined),
     );
   }
 }
 
 class UpgradeAlistButton extends StatelessWidget {
-  const UpgradeAlistButton({super.key, required this.alistState});
+  const UpgradeAlistButton({
+    super.key,
+    required this.currentVersion,
+    required this.latestVersion,
+  });
 
-  final AlistState alistState;
+  final String currentVersion;
+  final String? latestVersion;
 
   @override
   Widget build(BuildContext context) {
+    final canUpgrade = latestVersion != null &&
+        TextUtils.isNewVersion(currentVersion, latestVersion!);
     return FilledButton.tonal(
-      onPressed: (alistState.latestVersion == 'v1.0.0'
-          ? null
-          : (TextUtils.isNewVersion(
-                  alistState.currentVersion, alistState.latestVersion)
-              ? () => showDialog(
-                  context: context,
-                  builder: (context) {
-                    return const ChooseAlistPackage(isUpgrade: true);
-                  })
-              : null)),
+      onPressed: canUpgrade
+          ? () => showDialog(
+              context: context,
+              builder: (context) {
+                return const ChooseAlistPackage(isUpgrade: true);
+              })
+          : null,
       child: const Icon(Icons.file_download_outlined),
     );
   }
