@@ -8,9 +8,9 @@ import 'package:alisthelper/provider/rclone_provider.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
 import 'package:alisthelper/provider/window_dimensions_provider.dart';
 import 'package:alisthelper/utils/native/tray_helper.dart';
+import 'package:alisthelper/utils/native/window_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:window_manager/window_manager.dart';
 
 /// Pre-initializes the app.
 /// Reads the command line arguments and initializes the [PersistenceService].
@@ -55,7 +55,6 @@ Future<PersistenceService> preInit(List<String> args) async {
     }
 
     // initialize size and position
-    await WindowManager.instance.ensureInitialized();
     await WindowDimensionsController(persistenceService)
         .initDimensionsConfiguration();
 
@@ -67,7 +66,7 @@ Future<PersistenceService> preInit(List<String> args) async {
     bool isAutoStartLaunchMinimized =
         persistenceService.isAutoStartLaunchMinimized();
     if (!isAutoStart || !isAutoStartLaunchMinimized) {
-      await WindowManager.instance.show();
+      getMainWindow()?.show();
     }
     if (isAutoStartLaunchMinimized && Platform.isMacOS) {
       await hideToTray();

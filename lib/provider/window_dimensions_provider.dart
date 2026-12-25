@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:alisthelper/provider/persistence_provider.dart';
+import 'package:alisthelper/utils/native/window_helper.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -28,7 +29,11 @@ class WindowDimensionsController {
 
   /// Sets window position & size according to saved settings.
   Future<void> initDimensionsConfiguration() async {
-    await WindowManager.instance.setMinimumSize(_minimalSize);
+    final window = getMainWindow();
+    if (window == null) {
+      return;
+    }
+    window.minimumSize = _minimalSize.toNative();
 
     // load saved Window placement and preferences
     final useSavedPlacement = _service.getSaveWindowPlacement();
@@ -38,31 +43,46 @@ class WindowDimensionsController {
         persistedDimensions != null &&
         await isInScreenBounds(
             persistedDimensions.position, persistedDimensions.size)) {
-      await WindowManager.instance.setSize(persistedDimensions.size);
-      await WindowManager.instance.setPosition(persistedDimensions.position);
+      window.setSize(persistedDimensions.size.toNative(), false);
+      window.position = persistedDimensions.position.toNative();
     } else {
-      final primaryDisplay = await ScreenRetriever.instance.getPrimaryDisplay();
-      final hasEnoughWidthForDefaultSize =
-          primaryDisplay.digestedSize.width >= 1200;
-      await WindowManager.instance
-          .setSize(hasEnoughWidthForDefaultSize ? _defaultSize : _minimalSize);
-      await WindowManager.instance.center();
+      final primaryDisplay = DisplayManager.instance.getPrimary();
+      final double primaryWidth;
+      try {
+        primaryWidth = primaryDisplay?.digestedSize.width ?? 0;
+      } finally {
+        primaryDisplay?.dispose();
+      }
+      final hasEnoughWidthForDefaultSize = primaryWidth >= 1200;
+      window.setSize(
+        (hasEnoughWidthForDefaultSize ? _defaultSize : _minimalSize).toNative(),
+        false,
+      );
+      window.center();
     }
   }
 
   Future<bool> isInScreenBounds(Offset windowPosition,
       [Size? windowSize]) async {
-    final displays = await ScreenRetriever.instance.getAllDisplays();
-    final sumWidth = displays.fold(0.0,
-        (previousValue, element) => previousValue + element.digestedSize.width);
-    final maxHeight = displays.fold(
-      0.0,
-      (previousValue, element) => previousValue > element.digestedSize.height
-          ? previousValue
-          : element.digestedSize.height,
-    );
-    return windowPosition.dx + (windowSize?.width ?? 0) < sumWidth &&
-        windowPosition.dy + (windowSize?.height ?? 0) < maxHeight;
+    final displays = DisplayManager.instance.getAll();
+    try {
+      final sumWidth = displays.fold(
+          0.0,
+          (previousValue, element) =>
+              previousValue + element.digestedSize.width);
+      final maxHeight = displays.fold(
+        0.0,
+        (previousValue, element) => previousValue > element.digestedSize.height
+            ? previousValue
+            : element.digestedSize.height,
+      );
+      return windowPosition.dx + (windowSize?.width ?? 0) < sumWidth &&
+          windowPosition.dy + (windowSize?.height ?? 0) < maxHeight;
+    } finally {
+      for (final display in displays) {
+        display.dispose();
+      }
+    }
   }
 
   Future<void> storeDimensions({
@@ -91,5 +111,8 @@ class WindowDimensionsController {
 }
 
 extension on Display {
-  Size get digestedSize => visibleSize ?? size;
+  Size get digestedSize {
+    final rect = workArea.toRect();
+    return rect.isEmpty ? size.toSize() : rect.size;
+  }
 }

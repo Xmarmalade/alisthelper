@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:alisthelper/provider/window_dimensions_provider.dart';
+import 'package:alisthelper/utils/native/window_helper.dart';
 import 'package:window_manager/window_manager.dart';
 
 class WindowWatcher extends ConsumerStatefulWidget {
@@ -19,76 +20,99 @@ class WindowWatcher extends ConsumerStatefulWidget {
   ConsumerState<WindowWatcher> createState() => _WindowWatcherState();
 }
 
-class _WindowWatcherState extends ConsumerState<WindowWatcher> with WindowListener {
-  static WindowDimensionsController? _dimensionsController;
-  static Stopwatch s = Stopwatch();
+class _WindowWatcherState extends ConsumerState<WindowWatcher> {
+  static const Duration _saveBoundsDebounce = Duration(milliseconds: 400);
 
-  WindowDimensionsController _ensureDimensionsProvider() => ref.watch(windowDimensionProvider);
+  WindowDimensionsController? _dimensionsController;
+  Window? _window;
+  ListenerId? _listenerId;
+  Timer? _saveBoundsTimer;
+  Offset? _pendingPosition;
+  Size? _pendingSize;
+
+  WindowDimensionsController _ensureDimensionsProvider() =>
+      ref.watch(windowDimensionProvider);
 
   @override
   Widget build(BuildContext context) {
     _dimensionsController ??= _ensureDimensionsProvider();
-    s.start();
     return widget.child;
   }
 
   @override
   void initState() {
     super.initState();
-    windowManager.addListener(this);
-    // prevent window from closing
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        try {
-          // always handle close actions manually
-          await windowManager.setPreventClose(true);
-        } catch (e) {
-          debugPrint(e.toString());
-        }
-      });
+      _window = getMainWindow();
+      _listenerId = _window?.addListener(_handleWindowEvent);
     }
   }
 
   @override
   void dispose() {
-    windowManager.removeListener(this);
+    _saveBoundsTimer?.cancel();
+    final listenerId = _listenerId;
+    if (listenerId != null) {
+      _window?.removeListener(listenerId);
+    }
     super.dispose();
   }
 
-  //Linux alternative for onWindowMoved and onWindowResized
-  @override
-  Future<void> onWindowMove() async {
-    if(Platform.isLinux && s.elapsedMilliseconds >= 600) {
-        s.reset();
-        final windowOffset = await windowManager.getPosition();
-        final windowSize = await windowManager.getSize();
-        await _dimensionsController?.storeDimensions(windowOffset: windowOffset, windowSize: windowSize);
+  void _scheduleSaveBounds() {
+    _saveBoundsTimer?.cancel();
+    _saveBoundsTimer = Timer(_saveBoundsDebounce, () {
+      unawaited(_flushPendingBounds());
+    });
+  }
+
+  Future<void> _flushPendingBounds() async {
+    final position = _pendingPosition;
+    final size = _pendingSize;
+    _pendingPosition = null;
+    _pendingSize = null;
+
+    if (position != null && size != null) {
+      await _dimensionsController?.storeDimensions(
+        windowOffset: position,
+        windowSize: size,
+      );
+    } else if (position != null) {
+      await _dimensionsController?.storePosition(windowOffset: position);
+    } else if (size != null) {
+      await _dimensionsController?.storeSize(windowSize: size);
     }
   }
 
-  @override
-  Future<void> onWindowMoved() async {
-    final windowOffset = await windowManager.getPosition();
-    await _dimensionsController?.storePosition(windowOffset: windowOffset);
-  }
+  Future<void> _handleWindowEvent(WindowEvent event) async {
+    final window = _window;
+    if (window == null) {
+      return;
+    }
 
-  @override
-  Future<void> onWindowResized() async {
-    final windowSize = await windowManager.getSize();
-    await _dimensionsController?.storeSize(windowSize: windowSize);
-  }
-
-  @override
-  Future<void> onWindowClose() async {
-    final windowOffset = await windowManager.getPosition();
-    final windowSize = await windowManager.getSize();
-    await _dimensionsController?.storeDimensions(windowOffset: windowOffset, windowSize: windowSize);
-    widget.onClose();
-  }
-
-  @override
-  void onWindowFocus() {
-    // call set state according to window_manager README
-    setState(() {});
+    switch (event) {
+      case WindowMovedEvent(:final newPosition):
+        _pendingPosition = newPosition.toOffset();
+        _scheduleSaveBounds();
+      case WindowResizedEvent(:final newSize):
+        _pendingSize = newSize.toSize();
+        _scheduleSaveBounds();
+      case WindowCloseRequestedEvent():
+        // always handle close actions manually
+        event.request.cancel();
+        _saveBoundsTimer?.cancel();
+        _pendingPosition = null;
+        _pendingSize = null;
+        await _dimensionsController?.storeDimensions(
+          windowOffset: window.position.toOffset(),
+          windowSize: window.size.toSize(),
+        );
+        widget.onClose();
+      case WindowFocusedEvent():
+        if (mounted) {
+          setState(() {});
+        }
+      default:
+        break;
+    }
   }
 }

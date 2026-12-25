@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:alisthelper/i18n/strings.g.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
+import 'package:alisthelper/utils/native/tray_helper.dart';
 
 class LanguagePage extends ConsumerWidget {
   const LanguagePage({super.key});
@@ -23,14 +24,15 @@ class LanguagePage extends ConsumerWidget {
               ...[null, ...AppLocale.values].map((locale) {
                 return ListTile(
                   onTap: () async {
-                    await ref
-                        .watch(settingsProvider.notifier)
-                        .setLocale(locale);
                     if (locale == null) {
-                      LocaleSettings.useDeviceLocale();
+                      await LocaleSettings.useDeviceLocale();
                     } else {
-                      LocaleSettings.setLocale(locale);
+                      await LocaleSettings.setLocale(locale);
                     }
+                    await ref
+                        .read(settingsProvider.notifier)
+                        .setLocale(locale);
+                    await refreshTray();
                   },
                   title: Row(
                     children: [
@@ -59,6 +61,10 @@ class LanguagePage extends ConsumerWidget {
 
 extension AppLocaleExt on AppLocale {
   String get humanName {
-    return LocaleSettings.instance.translationMap[this]!.locale;
+    return switch (this) {
+      AppLocale.en => 'English',
+      AppLocale.zhHansCn => '简体中文',
+      AppLocale.zhHantTw => '正體中文',
+    };
   }
 }

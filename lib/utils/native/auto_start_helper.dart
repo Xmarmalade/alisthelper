@@ -1,36 +1,52 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// Currently, only works for windows
+/// Currently, only works for desktop platforms supporting LaunchAtLogin
 Future<void> initAutoStartAndOpenSettings(bool value) async {
   try {
-    // In case somebody don't use msix
-    final packageInfo = await PackageInfo.fromPlatform();
+    if (!LaunchAtLogin.isSupported()) {
+      return;
+    }
 
-    launchAtStartup.setup(
-      appName: packageInfo.appName,
-      appPath: Platform.resolvedExecutable,
-      args: ['autostart'],
-    );
-
-    // We just add this entry so we have the same behaviour like in msix
-    if (value) {
-      await launchAtStartup.enable();
+    final LaunchAtLogin? launchAtLogin;
+    if (Platform.isMacOS) {
+      // SMAppService registers the main application bundle directly.
+      launchAtLogin = LaunchAtLogin.create();
     } else {
-      await launchAtStartup.disable();
+      // In case somebody doesn't use msix
+      final packageInfo = await PackageInfo.fromPlatform();
+      launchAtLogin = LaunchAtLogin.createWithIdAndDisplayName(
+        packageInfo.appName,
+        packageInfo.appName,
+      );
+    }
+    if (launchAtLogin == null) {
+      return;
+    }
+
+    try {
+      if (!Platform.isMacOS) {
+        final configured = launchAtLogin.setProgram(
+          Platform.resolvedExecutable,
+          ['autostart'],
+        );
+        if (!configured) {
+          debugPrint('Failed to configure launch-at-login program.');
+        }
+      }
+
+      // We just add this entry so we have the same behaviour like in msix
+      final updated = value ? launchAtLogin.enable() : launchAtLogin.disable();
+      if (!updated) {
+        debugPrint('Failed to ${value ? 'enable' : 'disable'} launch-at-login.');
+      }
+    } finally {
+      launchAtLogin.dispose();
     }
   } catch (e) {
-    //print(e);
+    debugPrint('Updating auto-start failed: $e');
   }
-
-  /* try {
-    // Ideally, we should configure it programmatically
-    // The launch_at_startup package does not support this currently
-    // See: https://learn.microsoft.com/en-us/uwp/api/Windows.ApplicationModel.StartupTask?view=winrt-22621
-    await launchUrl(Uri.parse('ms-settings:startupapps'));
-  } catch (e) {
-    print(e);
-  } */
 }
