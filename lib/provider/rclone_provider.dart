@@ -7,6 +7,7 @@ import 'package:alisthelper/model/virtual_disk_state.dart';
 import 'package:alisthelper/provider/alist_provider.dart';
 import 'package:alisthelper/provider/persistence_provider.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
+import 'package:alisthelper/utils/rclone_option_utils.dart';
 import 'package:alisthelper/utils/textutils.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -41,7 +42,9 @@ class RcloneNotifier extends Notifier<RcloneState> {
     final persistence = ref.read(persistenceProvider);
     final vdisks = persistence
         .getVdisks()
-        .map((e) => VirtualDiskState.fromJson(jsonDecode(e)))
+        .map((e) => RcloneOptionUtils.fromPersistedJson(
+              jsonDecode(e) as Map<String, dynamic>,
+            ))
         .toList();
     return RcloneState(vdList: vdisks);
   }
@@ -234,37 +237,11 @@ class RcloneNotifier extends Notifier<RcloneState> {
   }
 
   Future<void> mountRemote(VirtualDiskState vd) async {
-    var cacheMode = 0;
-    for (final flag in vd.extraFlags) {
-      if (flag.contains('--vfs-cache-mode')) {
-        switch (flag.split(' ').last) {
-          case 'minimal':
-            cacheMode = 1;
-          case 'writes':
-            cacheMode = 2;
-          case 'full':
-            cacheMode = 3;
-        }
-      }
-    }
     if (!vd.isMounted) {
-      final mountPointOS =
-          Platform.isLinux ? vd.mountPoint : '${vd.mountPoint}:';
+      final payload = RcloneOptionUtils.buildMountPayload(vd);
       await _dio.post(
         '${state.url}/mount/mount',
-        data: jsonEncode({
-          'fs': '${vd.name}:',
-          'mountPoint': mountPointOS,
-          'mountType': '',
-          'vfsOpt': {
-            'CacheMode': cacheMode,
-          },
-          'mountOpt': {
-            'ExtraFlags': vd.extraFlags,
-            'ExtraOptions': [],
-            'VolumeName': vd.name.toUpperCase(),
-          },
-        }),
+        data: jsonEncode(payload),
         options: _requestOptions,
       );
     }
@@ -272,8 +249,7 @@ class RcloneNotifier extends Notifier<RcloneState> {
 
   Future<void> unmountRemote(VirtualDiskState vd) async {
     if (vd.isMounted) {
-      final mountPointOS =
-          Platform.isLinux ? vd.mountPoint : '${vd.mountPoint}:';
+      final mountPointOS = RcloneOptionUtils.resolveMountPoint(vd.mountPoint);
       await _dio.post(
         '${state.url}/mount/unmount',
         data: jsonEncode({'mountPoint': mountPointOS}),
