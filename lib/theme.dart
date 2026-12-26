@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:alisthelper/i18n/strings.g.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,6 +81,31 @@ class AlistHelperTheme {
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: colorScheme.surfaceContainer,
       ),
+    );
+  }
+
+  static String get monospaceFontFamily {
+    if (Platform.isWindows) return 'Cascadia Mono';
+    if (Platform.isMacOS) return 'Menlo';
+    return 'monospace';
+  }
+
+  static const List<String> monospaceFontFamilyFallback = [
+    'Cascadia Mono',
+    'Consolas',
+    'SF Mono',
+    'Menlo',
+    'DejaVu Sans Mono',
+    'Courier New',
+    'monospace',
+  ];
+
+  static TextStyle monospaceTextStyle({double? fontSize, double? height}) {
+    return TextStyle(
+      fontFamily: monospaceFontFamily,
+      fontFamilyFallback: monospaceFontFamilyFallback,
+      fontSize: fontSize,
+      height: height,
     );
   }
 

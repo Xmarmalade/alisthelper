@@ -1,3 +1,4 @@
+import 'package:alisthelper/theme.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +20,10 @@ class LogListTile extends StatelessWidget {
         isWarning ? Icons.warning : Icons.info,
         color: isWarning ? colorScheme.error : colorScheme.primary,
       ),
-      title: Text(logText),
+      title: Text(
+        logText,
+        style: AlistHelperTheme.monospaceTextStyle(fontSize: 13),
+      ),
       trailing: IconButton(
         tooltip: MaterialLocalizations.of(context).copyButtonLabel,
         icon: const Icon(Icons.copy),
