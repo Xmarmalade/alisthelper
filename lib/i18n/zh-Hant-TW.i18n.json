@@ -85,7 +85,22 @@
         "theme": {
             "light": "亮色",
             "dark": "暗色",
-            "system": "跟隨系統"
+            "system": "跟隨系統",
+            "preview": "效果預覽",
+            "colors": {
+                "crimson": "緋紅",
+                "orange": "橙色",
+                "chrome": "鉻黃",
+                "grass": "草綠",
+                "teal": "藍綠",
+                "cyan": "青色",
+                "seaFoam": "海沫青",
+                "ice": "冰藍",
+                "blue": "藍色",
+                "indigo": "靛藍",
+                "violet": "紫羅蘭",
+                "orchid": "蘭花紫"
+            }
         },
         "alistHelperSettings": {
             "title": "Alist Helper 選項",

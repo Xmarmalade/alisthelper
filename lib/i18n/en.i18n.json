@@ -85,7 +85,22 @@
         "theme": {
             "light": "Light",
             "dark": "Dark",
-            "system": "Auto"
+            "system": "Auto",
+            "preview": "Preview",
+            "colors": {
+                "crimson": "Crimson",
+                "orange": "Orange",
+                "chrome": "Chrome",
+                "grass": "Grass",
+                "teal": "Teal",
+                "cyan": "Cyan",
+                "seaFoam": "Sea Foam",
+                "ice": "Ice",
+                "blue": "Blue",
+                "indigo": "Indigo",
+                "violet": "Violet",
+                "orchid": "Orchid"
+            }
         },
         "alistHelperSettings": {
             "title": "Alist Helper Options",

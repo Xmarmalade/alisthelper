@@ -85,7 +85,22 @@
         "theme": {
             "light": "亮色",
             "dark": "暗色",
-            "system": "跟随系统"
+            "system": "跟随系统",
+            "preview": "效果预览",
+            "colors": {
+                "crimson": "绯红",
+                "orange": "橙色",
+                "chrome": "铬黄",
+                "grass": "草绿",
+                "teal": "蓝绿",
+                "cyan": "青色",
+                "seaFoam": "海沫青",
+                "ice": "冰蓝",
+                "blue": "蓝色",
+                "indigo": "靛蓝",
+                "violet": "紫罗兰",
+                "orchid": "兰花紫"
+            }
         },
         "alistHelperSettings": {
             "title": "Alist Helper 选项",
