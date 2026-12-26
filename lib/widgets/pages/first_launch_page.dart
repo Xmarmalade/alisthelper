@@ -190,7 +190,7 @@ class FirstLaunchBody extends ConsumerWidget {
             Center(
               child: Container(
                 margin: const EdgeInsets.all(10),
-                child: ElevatedButton(
+                child: FilledButton(
                   onPressed: workingDirectory.isNotEmpty
                       ? () {
                           ref
@@ -198,8 +198,7 @@ class FirstLaunchBody extends ConsumerWidget {
                               .setFirstRun(false);
                         }
                       : null,
-                  child: Text(t.firstLaunch.finish,
-                      style: const TextStyle(fontSize: 18)),
+                  child: Text(t.firstLaunch.finish),
                 ),
               ),
             ),

@@ -21,6 +21,7 @@ class LogListTile extends StatelessWidget {
       ),
       title: Text(logText),
       trailing: IconButton(
+        tooltip: MaterialLocalizations.of(context).copyButtonLabel,
         icon: const Icon(Icons.copy),
         onPressed: () => Clipboard.setData(ClipboardData(text: logText)),
       ),

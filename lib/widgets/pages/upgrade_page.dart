@@ -92,12 +92,13 @@ class UpgradePage extends ConsumerWidget {
                   ListTile(
                     title: Text(t.upgrade.alistVersion.currentVersion),
                     subtitle: Text(alistCurrentVersion),
-                    trailing: FilledButton.tonal(
+                    trailing: IconButton.filledTonal(
+                      tooltip: 'Releases',
                       onPressed: () async {
                         await launchUrl(Uri.parse(
                             'https://github.com/OpenListTeam/OpenList/releases'));
                       },
-                      child: const Icon(Icons.link),
+                      icon: const Icon(Icons.open_in_new),
                     ),
                   ),
                   ListTile(
@@ -105,19 +106,20 @@ class UpgradePage extends ConsumerWidget {
                     subtitle: Text(
                       alistLatestVersion ?? t.upgrade.clickToCheck,
                     ),
-                    trailing: FilledButton.tonal(
+                    trailing: IconButton.filledTonal(
+                      tooltip: t.upgrade.clickToCheck,
                       onPressed: alistReleaseAsync.isLoading
                           ? null
                           : () => ref
                               .read(alistLatestReleaseProvider.notifier)
                               .fetch(),
-                      child: alistReleaseAsync.isLoading
+                      icon: alistReleaseAsync.isLoading
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.find_replace),
+                          : const Icon(Icons.refresh),
                     ),
                   ),
                   ListTile(
@@ -150,12 +152,13 @@ class UpgradePage extends ConsumerWidget {
                   ListTile(
                     title: Text(t.upgrade.alistHelperVersion.currentVersion),
                     subtitle: Text(alistHelperCurrentVersion),
-                    trailing: FilledButton.tonal(
+                    trailing: IconButton.filledTonal(
+                      tooltip: 'Releases',
                       onPressed: () async {
                         await launchUrl(Uri.parse(
                             'https://github.com/Xmarmalade/alisthelper/releases'));
                       },
-                      child: const Icon(Icons.link),
+                      icon: const Icon(Icons.open_in_new),
                     ),
                   ),
                   ListTile(
@@ -163,19 +166,20 @@ class UpgradePage extends ConsumerWidget {
                     subtitle: Text(
                       alistHelperLatestVersion ?? t.upgrade.clickToCheck,
                     ),
-                    trailing: FilledButton.tonal(
+                    trailing: IconButton.filledTonal(
+                      tooltip: t.upgrade.clickToCheck,
                       onPressed: alistHelperReleaseAsync.isLoading
                           ? null
                           : () => ref
                               .read(alistHelperLatestReleaseProvider.notifier)
                               .fetch(),
-                      child: alistHelperReleaseAsync.isLoading
+                      icon: alistHelperReleaseAsync.isLoading
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.find_replace),
+                          : const Icon(Icons.refresh),
                     ),
                   ),
                   ListTile(
@@ -188,7 +192,8 @@ class UpgradePage extends ConsumerWidget {
                               ? t.upgrade.canUpgrade
                               : t.upgrade.noUpgrade),
                     ),
-                    trailing: FilledButton.tonal(
+                    trailing: IconButton.filledTonal(
+                      tooltip: t.upgrade.upgrade,
                       onPressed: (alistHelperLatestVersion != null &&
                               TextUtils.isNewVersion(alistHelperCurrentVersion,
                                   alistHelperLatestVersion))
@@ -197,7 +202,7 @@ class UpgradePage extends ConsumerWidget {
                                   'https://github.com/Xmarmalade/alisthelper/releases/latest'));
                             }
                           : null,
-                      child: const Icon(Icons.open_in_browser_outlined),
+                      icon: const Icon(Icons.open_in_browser_outlined),
                     ),
                   ),
                   Container(height: 10)
@@ -215,12 +220,13 @@ class UpgradePage extends ConsumerWidget {
                   ListTile(
                     title: Text(t.upgrade.rcloneVersion.currentVersion),
                     subtitle: Text(rcloneCurrentVersion),
-                    trailing: FilledButton.tonal(
+                    trailing: IconButton.filledTonal(
+                      tooltip: 'Releases',
                       onPressed: () async {
                         await launchUrl(Uri.parse(
                             'https://github.com/rclone/rclone/releases'));
                       },
-                      child: const Icon(Icons.link),
+                      icon: const Icon(Icons.open_in_new),
                     ),
                   ),
                   ListTile(
@@ -228,7 +234,8 @@ class UpgradePage extends ConsumerWidget {
                     subtitle: Text(
                       rcloneLatestVersion ?? t.upgrade.clickToCheck,
                     ),
-                    trailing: FilledButton.tonal(
+                    trailing: IconButton.filledTonal(
+                      tooltip: t.upgrade.clickToCheck,
                       onPressed: rcloneReleaseAsync.isLoading
                           ? null
                           : () async {
@@ -239,13 +246,13 @@ class UpgradePage extends ConsumerWidget {
                                   .read(rcloneLatestReleaseProvider.notifier)
                                   .fetch();
                             },
-                      child: rcloneReleaseAsync.isLoading
+                      icon: rcloneReleaseAsync.isLoading
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.find_replace),
+                          : const Icon(Icons.refresh),
                     ),
                   ),
                   ListTile(
@@ -288,7 +295,8 @@ class UpgradeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final canUpgrade = latestVersion != null &&
         TextUtils.isNewVersion(currentVersion, latestVersion!);
-    return FilledButton.tonal(
+    return IconButton.filledTonal(
+      tooltip: context.t.upgrade.upgrade,
       onPressed: canUpgrade
           ? () => showDialog(
               context: context,
@@ -296,7 +304,7 @@ class UpgradeButton extends StatelessWidget {
                 return const ChooseRclonePackage(isUpgrade: true);
               })
           : null,
-      child: const Icon(Icons.file_download_outlined),
+      icon: const Icon(Icons.file_download_outlined),
     );
   }
 }
@@ -315,7 +323,8 @@ class UpgradeAlistButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final canUpgrade = latestVersion != null &&
         TextUtils.isNewVersion(currentVersion, latestVersion!);
-    return FilledButton.tonal(
+    return IconButton.filledTonal(
+      tooltip: context.t.upgrade.upgrade,
       onPressed: canUpgrade
           ? () => showDialog(
               context: context,
@@ -323,7 +332,7 @@ class UpgradeAlistButton extends StatelessWidget {
                 return const ChooseAlistPackage(isUpgrade: true);
               })
           : null,
-      child: const Icon(Icons.file_download_outlined),
+      icon: const Icon(Icons.file_download_outlined),
     );
   }
 }

@@ -151,6 +151,7 @@ class RcloneVirtualDisk extends ConsumerWidget {
           children: [
             EditRcloneDisk(disk: vd),
             IconButton(
+              tooltip: t.settings.alistSettings.argumentsList.remove,
               icon: const Icon(Icons.delete),
               onPressed: () {
                 showDialog(
@@ -177,6 +178,9 @@ class RcloneVirtualDisk extends ConsumerWidget {
               },
             ),
             IconButton(
+              tooltip: vd.isMounted
+                  ? t.rcloneOperation.endRclone
+                  : t.rcloneOperation.startRclone,
               icon: vd.isMounted
                   ? const Icon(Icons.stop)
                   : const Icon(Icons.play_arrow),

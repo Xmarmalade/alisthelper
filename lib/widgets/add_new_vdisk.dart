@@ -19,7 +19,7 @@ class AddNewRcloneDisk extends ConsumerWidget {
       rcloneProvider.select((s) => s.isRunning),
     );
 
-    return ElevatedButton.icon(
+    return FilledButton.icon(
       onPressed: !(isAlistRunning && isRcloneRunning)
           ? null
           : () => showDialog<void>(
@@ -42,6 +42,7 @@ class EditRcloneDisk extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      tooltip: context.t.button.edit,
       icon: const Icon(Icons.settings),
       onPressed: () {
         showDialog<void>(

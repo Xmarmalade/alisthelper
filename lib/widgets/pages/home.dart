@@ -36,13 +36,14 @@ class Home extends ConsumerStatefulWidget {
 }
 
 enum HomeTab {
-  home(Icons.home_filled),
-  rclone(Icons.storage_outlined),
-  settings(Icons.settings);
+  home(Icons.home_outlined, Icons.home),
+  rclone(Icons.storage_outlined, Icons.storage),
+  settings(Icons.settings_outlined, Icons.settings);
 
   final IconData icon;
+  final IconData selectedIcon;
 
-  const HomeTab(this.icon);
+  const HomeTab(this.icon, this.selectedIcon);
 
   String label(Translations t) {
     switch (this) {
@@ -70,7 +71,7 @@ class _HomeState extends ConsumerState<Home> {
           body: SafeArea(
             child: Row(
               children: [
-                if (!sizingInformation.isMobile)
+                if (!sizingInformation.isMobile) ...[
                   NavigationRail(
                       selectedIndex: _currentTab.index,
                       onDestinationSelected: _goToPage,
@@ -81,9 +82,12 @@ class _HomeState extends ConsumerState<Home> {
                       destinations: HomeTab.values.map((tab) {
                         return NavigationRailDestination(
                           icon: Icon(tab.icon),
+                          selectedIcon: Icon(tab.selectedIcon),
                           label: Text(tab.label(t)),
                         );
                       }).toList()),
+                  const VerticalDivider(thickness: 1, width: 1),
+                ],
                 Expanded(
                   child: Stack(
                     children: [
@@ -110,7 +114,10 @@ class _HomeState extends ConsumerState<Home> {
                   onDestinationSelected: _goToPage,
                   destinations: HomeTab.values.map((tab) {
                     return NavigationDestination(
-                        icon: Icon(tab.icon), label: tab.label(t));
+                      icon: Icon(tab.icon),
+                      selectedIcon: Icon(tab.selectedIcon),
+                      label: tab.label(t),
+                    );
                   }).toList(),
                 )
               : null,

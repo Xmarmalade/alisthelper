@@ -217,6 +217,7 @@ class __RcloneArgsDialogState extends State<_RcloneArgsDialog> {
                         }
                       });
                     },
+                    tooltip: t.settings.alistSettings.argumentsList.remove,
                     icon: const Icon(Icons.delete_forever_rounded),
                   ),
                   IconButton(
@@ -225,6 +226,7 @@ class __RcloneArgsDialogState extends State<_RcloneArgsDialog> {
                         args.insert(i + 1, '');
                       });
                     },
+                    tooltip: t.settings.alistSettings.argumentsList.addArgument,
                     icon: const Icon(Icons.add_rounded),
                   ),
                 ],

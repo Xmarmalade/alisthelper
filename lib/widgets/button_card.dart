@@ -37,13 +37,13 @@ class AlistMultiButtonCard extends ConsumerWidget {
               runSpacing: 10.0,
               spacing: 10.0,
               children: [
-                FilledButton.tonal(
+                FilledButton(
                   onPressed: isRunning
                       ? null
                       : () => ref.read(alistProvider.notifier).startAlist(),
                   child: Text(t.alistOperation.startAlist),
                 ),
-                FilledButton.tonal(
+                OutlinedButton(
                   onPressed: isRunning
                       ? () => ref.read(alistProvider.notifier).endAlist()
                       : null,
@@ -53,12 +53,12 @@ class AlistMultiButtonCard extends ConsumerWidget {
                   onPressed: isRunning ? openGUI : null,
                   child: Text(t.alistOperation.openGUI),
                 ),
-                FilledButton.tonal(
+                OutlinedButton(
                   onPressed: () =>
                       ref.read(alistProvider.notifier).genRandomPwd(),
                   child: Text(t.alistOperation.genRandomPwd),
                 ),
-                FilledButton.tonal(
+                OutlinedButton(
                   onPressed: () => ref
                       .read(alistProvider.notifier)
                       .getAlistCurrentVersion(addToOutput: true),
@@ -98,19 +98,19 @@ class RcloneMultiButtonCard extends ConsumerWidget {
               runSpacing: 10.0,
               spacing: 10.0,
               children: [
-                FilledButton.tonal(
+                FilledButton(
                   onPressed: isRunning
                       ? null
                       : () => ref.read(rcloneProvider.notifier).startRclone(),
                   child: Text(t.rcloneOperation.startRclone),
                 ),
-                FilledButton.tonal(
+                OutlinedButton(
                   onPressed: isRunning
                       ? () => ref.read(rcloneProvider.notifier).endRclone()
                       : null,
                   child: Text(t.rcloneOperation.endRclone),
                 ),
-                FilledButton.tonal(
+                OutlinedButton(
                   onPressed: () =>
                       ref.read(rcloneProvider.notifier).getRcloneInfo(),
                   child: Text(t.rcloneOperation.getRcloneInfo),
