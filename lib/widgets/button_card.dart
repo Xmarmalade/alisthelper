@@ -15,6 +15,7 @@ class AlistMultiButtonCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
     final isRunning = ref.watch(alistProvider.select((s) => s.isRunning));
+    final colorScheme = Theme.of(context).colorScheme;
 
     Future<void> openGUI() async {
       final Uri url = Uri.parse(ref.read(alistProvider).url);
@@ -23,53 +24,39 @@ class AlistMultiButtonCard extends ConsumerWidget {
       }
     }
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-      child: Column(
-        children: [
-          Container(height: 10),
-          Padding(
-            padding: const EdgeInsets.all(10.0),
-            child: Wrap(
-              direction: Axis.horizontal,
-              runAlignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 10.0,
-              spacing: 10.0,
-              children: [
-                FilledButton(
-                  onPressed: isRunning
-                      ? null
-                      : () => ref.read(alistProvider.notifier).startAlist(),
-                  child: Text(t.alistOperation.startAlist),
-                ),
-                OutlinedButton(
-                  onPressed: isRunning
-                      ? () => ref.read(alistProvider.notifier).endAlist()
-                      : null,
-                  child: Text(t.alistOperation.endAlist),
-                ),
-                FilledButton.tonal(
-                  onPressed: isRunning ? openGUI : null,
-                  child: Text(t.alistOperation.openGUI),
-                ),
-                OutlinedButton(
-                  onPressed: () =>
-                      ref.read(alistProvider.notifier).genRandomPwd(),
-                  child: Text(t.alistOperation.genRandomPwd),
-                ),
-                OutlinedButton(
-                  onPressed: () => ref
-                      .read(alistProvider.notifier)
-                      .getAlistCurrentVersion(addToOutput: true),
-                  child: Text(t.alistOperation.getVersion),
-                ),
-              ],
-            ),
+    return _OptionButtonGrid(
+      children: [
+        _OptionCardButton(
+          icon: Icon(
+            isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            size: 26,
           ),
-          Container(height: 10),
-        ],
-      ),
+          label: isRunning
+              ? t.alistOperation.endAlist
+              : t.alistOperation.startAlist,
+          foregroundColor: isRunning ? colorScheme.error : null,
+          onPressed: isRunning
+              ? () => ref.read(alistProvider.notifier).endAlist()
+              : () => ref.read(alistProvider.notifier).startAlist(),
+        ),
+        _OptionCardButton(
+          icon: const Icon(Icons.open_in_browser_rounded, size: 26),
+          label: t.alistOperation.openGUI,
+          onPressed: isRunning ? openGUI : null,
+        ),
+        _OptionCardButton(
+          icon: const Icon(Icons.key_rounded, size: 26),
+          label: t.alistOperation.genRandomPwd,
+          onPressed: () => ref.read(alistProvider.notifier).genRandomPwd(),
+        ),
+        _OptionCardButton(
+          icon: const Icon(Icons.info_rounded, size: 26),
+          label: t.alistOperation.getVersion,
+          onPressed: () => ref
+              .read(alistProvider.notifier)
+              .getAlistCurrentVersion(addToOutput: true),
+        ),
+      ],
     );
   }
 }
@@ -83,57 +70,132 @@ class RcloneMultiButtonCard extends ConsumerWidget {
     final (isRunning, unreadCount) = ref.watch(
       rcloneProvider.select((s) => (s.isRunning, s.output.length)),
     );
+    final colorScheme = Theme.of(context).colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-      child: Column(
-        children: [
-          Container(height: 10),
-          Padding(
-            padding: const EdgeInsets.all(10.0),
-            child: Wrap(
-              direction: Axis.horizontal,
-              runAlignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 10.0,
-              spacing: 10.0,
-              children: [
-                FilledButton(
-                  onPressed: isRunning
-                      ? null
-                      : () => ref.read(rcloneProvider.notifier).startRclone(),
-                  child: Text(t.rcloneOperation.startRclone),
-                ),
-                OutlinedButton(
-                  onPressed: isRunning
-                      ? () => ref.read(rcloneProvider.notifier).endRclone()
-                      : null,
-                  child: Text(t.rcloneOperation.endRclone),
-                ),
-                OutlinedButton(
-                  onPressed: () =>
-                      ref.read(rcloneProvider.notifier).getRcloneInfo(),
-                  child: Text(t.rcloneOperation.getRcloneInfo),
-                ),
-                Badge(
-                  isLabelVisible: unreadCount > 0,
-                  label: Text(unreadCount.toString()),
-                  child: FilledButton.tonal(
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => const Dialog.fullscreen(
-                          child: RcloneLogsPage(),
-                        ),
-                      );
-                    },
-                    child: Text(t.rcloneOperation.viewLogs),
-                  ),
-                ),
-              ],
-            ),
+    return _OptionButtonGrid(
+      children: [
+        _OptionCardButton(
+          icon: Icon(
+            isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            size: 26,
           ),
-          Container(height: 10),
+          label: isRunning
+              ? t.rcloneOperation.endRclone
+              : t.rcloneOperation.startRclone,
+          foregroundColor: isRunning ? colorScheme.error : null,
+          onPressed: isRunning
+              ? () => ref.read(rcloneProvider.notifier).endRclone()
+              : () => ref.read(rcloneProvider.notifier).startRclone(),
+        ),
+        _OptionCardButton(
+          icon: const Icon(Icons.info_rounded, size: 26),
+          label: t.rcloneOperation.getRcloneInfo,
+          onPressed: () => ref.read(rcloneProvider.notifier).getRcloneInfo(),
+        ),
+        _OptionCardButton(
+          icon: Badge(
+            isLabelVisible: unreadCount > 0,
+            label: Text(unreadCount.toString()),
+            child: const Icon(Icons.article_rounded, size: 26),
+          ),
+          label: t.rcloneOperation.viewLogs,
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (context) => const Dialog.fullscreen(
+                child: RcloneLogsPage(),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _OptionButtonGrid extends StatelessWidget {
+  const _OptionButtonGrid({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (children.length > 3 && constraints.maxWidth < 460) {
+            final rows = <Widget>[];
+            for (var i = 0; i < children.length; i += 2) {
+              rows.add(
+                Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(child: children[i]),
+                    if (i + 1 < children.length)
+                      Expanded(child: children[i + 1])
+                    else
+                      const Expanded(child: SizedBox.shrink()),
+                  ],
+                ),
+              );
+            }
+            return Column(
+              spacing: 12,
+              children: rows,
+            );
+          }
+
+          return Row(
+            spacing: 12,
+            children: [
+              for (final child in children) Expanded(child: child),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _OptionCardButton extends StatelessWidget {
+  const _OptionCardButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.foregroundColor,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final Color? foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        foregroundColor: foregroundColor,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        minimumSize: const Size(0, 76),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        elevation: 1.5,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          icon,
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
