@@ -44,7 +44,7 @@ enum HomeTab {
 
   const HomeTab(this.icon);
 
-  String get label {
+  String label(Translations t) {
     switch (this) {
       case HomeTab.home:
         return t.tabs.home;
@@ -63,6 +63,7 @@ class _HomeState extends ConsumerState<Home> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return ResponsiveBuilder(
       builder: (sizingInformation) {
         return Scaffold(
@@ -80,7 +81,7 @@ class _HomeState extends ConsumerState<Home> {
                       destinations: HomeTab.values.map((tab) {
                         return NavigationRailDestination(
                           icon: Icon(tab.icon),
-                          label: Text(tab.label),
+                          label: Text(tab.label(t)),
                         );
                       }).toList()),
                 Expanded(
@@ -109,7 +110,7 @@ class _HomeState extends ConsumerState<Home> {
                   onDestinationSelected: _goToPage,
                   destinations: HomeTab.values.map((tab) {
                     return NavigationDestination(
-                        icon: Icon(tab.icon), label: tab.label);
+                        icon: Icon(tab.icon), label: tab.label(t));
                   }).toList(),
                 )
               : null,

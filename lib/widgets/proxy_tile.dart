@@ -9,6 +9,7 @@ class ProxyTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final currentProxy = ref.watch(settingsProvider.select((s) => s.proxy));
 
     return ListTile(

@@ -10,6 +10,7 @@ class ChangeThemeModeTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final (themeMode, themeColor) = ref.watch(
       settingsProvider.select((s) => (s.themeMode, s.themeColor)),
     );
@@ -80,6 +81,7 @@ class ChangeThemeColorTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final themeColor = ref.watch(
       settingsProvider.select((s) => s.themeColor),
     );

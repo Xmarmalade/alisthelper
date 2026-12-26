@@ -20,6 +20,7 @@ class WorkingDirectoryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final workingDirectory = ref.watch(
       settingsProvider.select((s) => s.workingDirectory),
     );
@@ -142,6 +143,7 @@ class RcloneDirectoryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final rcloneDirectory = ref.watch(
       settingsProvider.select((s) => s.rcloneDirectory),
     );

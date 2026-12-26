@@ -10,6 +10,7 @@ class SponsorBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return ListTile(
       title: Text(t.home.options,
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),

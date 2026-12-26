@@ -16,6 +16,7 @@ class RclonePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final (rcloneDirectory, webdavAccount) = ref.watch(
       settingsProvider.select((s) => (s.rcloneDirectory, s.webdavAccount)),
     );
@@ -96,6 +97,7 @@ class NoVdisks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return Center(
       child: Text(t.rcloneOperation.noVdisks,
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
@@ -110,6 +112,7 @@ class HelpButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return TextButton.icon(
       onPressed: () =>
           launchUrl(Uri.parse('https://github.com/Xmarmalade/alisthelper/wiki')),
@@ -129,6 +132,7 @@ class RcloneVirtualDisk extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final isRcloneRunning = ref.watch(
       rcloneProvider.select((s) => s.isRunning),
     );

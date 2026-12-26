@@ -9,6 +9,7 @@ class RcloneLogsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,

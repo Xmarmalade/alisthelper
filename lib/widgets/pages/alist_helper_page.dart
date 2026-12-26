@@ -16,6 +16,7 @@ class AlistHelperPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final isFirstRun = ref.watch(settingsProvider.select((s) => s.isFirstRun));
     if (isFirstRun) {
       return FirstLaunchPage(sizingInformation: sizingInformation);

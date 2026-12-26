@@ -32,6 +32,7 @@ class UpgradePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     ref.listen<AsyncValue<ReleaseInfo?>>(alistLatestReleaseProvider, (_, next) {
       if (next.hasError) {
         _showErrorSnackBar(context, next.error!);

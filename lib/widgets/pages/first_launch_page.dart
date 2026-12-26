@@ -41,6 +41,7 @@ class FirstLaunchBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final (themeColor, workingDirectory) = ref.watch(
       settingsProvider.select((s) => (s.themeColor, s.workingDirectory)),
     );

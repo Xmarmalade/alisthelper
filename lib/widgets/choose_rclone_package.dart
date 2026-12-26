@@ -29,6 +29,7 @@ class _ChooseRclonePackageState extends ConsumerState<ChooseRclonePackage> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     ref.listen(rcloneLatestReleaseProvider, (_, next) {
       if (next.hasError && mounted) {
         ScaffoldMessenger.of(context)

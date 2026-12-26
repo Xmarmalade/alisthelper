@@ -9,6 +9,7 @@ class RcloneMountAccountTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final webdavAccount = ref.watch(
       settingsProvider.select((s) => s.webdavAccount),
     );
@@ -80,6 +81,7 @@ class _RcloneAccountDialogState extends State<_RcloneAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return AlertDialog(
       title: Text(t.settings.rcloneSettings.account.description),
       actions: [

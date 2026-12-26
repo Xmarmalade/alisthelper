@@ -11,6 +11,7 @@ class AddNewRcloneDisk extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final bool isAlistRunning = ref.watch(
       alistProvider.select((s) => s.isRunning),
     );
@@ -98,6 +99,7 @@ class _RcloneDiskDialogState extends ConsumerState<_RcloneDiskDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     final vd = widget.initialDisk ?? const VirtualDiskState(vendor: 'new');
     return Dialog.fullscreen(
       child: Scaffold(
@@ -186,6 +188,7 @@ class AddRcloneDiskForm extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final drives = ref.watch(rcloneProvider.select((s) => s.alistRoot));
 
     final List<DropdownMenuEntry<String>> driveEntries = [

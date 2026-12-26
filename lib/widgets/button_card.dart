@@ -13,6 +13,7 @@ class AlistMultiButtonCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final isRunning = ref.watch(alistProvider.select((s) => s.isRunning));
 
     Future<void> openGUI() async {
@@ -78,6 +79,7 @@ class RcloneMultiButtonCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final (isRunning, unreadCount) = ref.watch(
       rcloneProvider.select((s) => (s.isRunning, s.output.length)),
     );

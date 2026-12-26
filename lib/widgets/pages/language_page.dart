@@ -9,6 +9,7 @@ class LanguagePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final activeLocale = ref.watch(settingsProvider.select((s) => s.locale));
 
     return Scaffold(

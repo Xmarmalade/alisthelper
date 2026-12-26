@@ -10,6 +10,7 @@ class AlistArgsTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final alistArgs = ref.watch(settingsProvider.select((s) => s.alistArgs));
 
     return ListTile(
@@ -60,6 +61,7 @@ class __AlistArgsDialogState extends State<_AlistArgsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return AlertDialog(
       title: ListTile(
         contentPadding: EdgeInsets.zero,
@@ -125,6 +127,7 @@ class RcloneArgsTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.t;
     final rcloneArgs = ref.watch(settingsProvider.select((s) => s.rcloneArgs));
     return ListTile(
       contentPadding: const EdgeInsets.fromLTRB(20, 5, 20, 5),
@@ -175,6 +178,7 @@ class __RcloneArgsDialogState extends State<_RcloneArgsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     return AlertDialog(
       title: ListTile(
         contentPadding: EdgeInsets.zero,

@@ -28,6 +28,7 @@ class _ChooseAlistPackageState extends ConsumerState<ChooseAlistPackage> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.t;
     ref.listen(alistLatestReleaseProvider, (_, next) {
       if (next.hasError && mounted) {
         ScaffoldMessenger.of(context)
