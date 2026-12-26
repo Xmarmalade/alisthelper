@@ -19,8 +19,11 @@ class AlistHelperIcon extends StatelessWidget {
         const SizedBox(height: 20),
         Image.asset('assets/alisthelper.png', height: 80, width: 80),
         const SizedBox(height: 20),
-        const Text('Alist Helper',
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+        Text('Alist Helper',
+            style: Theme.of(context)
+                .textTheme
+                .headlineMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center),
         const SizedBox(height: 20)
       ],
@@ -71,7 +74,7 @@ class _HomeState extends ConsumerState<Home> {
           body: SafeArea(
             child: Row(
               children: [
-                if (!sizingInformation.isMobile) ...[
+                if (!sizingInformation.isMobile)
                   NavigationRail(
                       selectedIndex: _currentTab.index,
                       onDestinationSelected: _goToPage,
@@ -86,8 +89,6 @@ class _HomeState extends ConsumerState<Home> {
                           label: Text(tab.label(t)),
                         );
                       }).toList()),
-                  const VerticalDivider(thickness: 1, width: 1),
-                ],
                 Expanded(
                   child: Stack(
                     children: [

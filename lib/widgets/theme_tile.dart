@@ -51,6 +51,12 @@ class ChangeThemeModeTile extends ConsumerWidget {
                   ],
                 ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(t.button.cancel),
+                ),
+              ],
             ),
           );
         },
@@ -120,6 +126,12 @@ class ChangeThemeColorTile extends ConsumerWidget {
                   ),
                 ),
               ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(t.button.cancel),
+                ),
+              ],
             ),
           );
         },

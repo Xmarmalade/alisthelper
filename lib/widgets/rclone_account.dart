@@ -64,6 +64,7 @@ class _RcloneAccountDialog extends StatefulWidget {
 class _RcloneAccountDialogState extends State<_RcloneAccountDialog> {
   late final TextEditingController _userController;
   late final TextEditingController _pwdController;
+  bool _obscurePassword = true;
 
   @override
   void initState() {
@@ -85,6 +86,10 @@ class _RcloneAccountDialogState extends State<_RcloneAccountDialog> {
     return AlertDialog(
       title: Text(t.settings.rcloneSettings.account.description),
       actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.button.cancel),
+        ),
         FilledButton.tonal(
           onPressed: () {
             Navigator.of(context)
@@ -107,8 +112,22 @@ class _RcloneAccountDialogState extends State<_RcloneAccountDialog> {
             ),
             TextField(
               controller: _pwdController,
+              obscureText: _obscurePassword,
               decoration: InputDecoration(
                 labelText: t.settings.rcloneSettings.account.pass,
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show' : 'Hide',
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                ),
               ),
             ),
           ],

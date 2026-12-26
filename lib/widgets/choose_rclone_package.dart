@@ -125,6 +125,12 @@ class _ChooseRclonePackageState extends ConsumerState<ChooseRclonePackage> {
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.button.cancel),
+        ),
+      ],
     );
   }
 }

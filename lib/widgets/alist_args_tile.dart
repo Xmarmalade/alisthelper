@@ -63,17 +63,18 @@ class __AlistArgsDialogState extends State<_AlistArgsDialog> {
   Widget build(BuildContext context) {
     final t = context.t;
     return AlertDialog(
-      title: ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(t.settings.alistSettings.argumentsList.title),
-        subtitle: Text(t.settings.alistSettings.argumentsList.description),
-      ),
+      title: Text(t.settings.alistSettings.argumentsList.title),
       content: SingleChildScrollView(
         padding: const EdgeInsets.only(top: 8),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
+            Text(
+              t.settings.alistSettings.argumentsList.description,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
             for (var i = 0; i < args.length; i++)
               Row(
                 key: UniqueKey(),
@@ -183,18 +184,18 @@ class __RcloneArgsDialogState extends State<_RcloneArgsDialog> {
   Widget build(BuildContext context) {
     final t = context.t;
     return AlertDialog(
-      title: ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(t.settings.alistSettings.argumentsList.title),
-        subtitle:
-            Text(t.settings.alistSettings.argumentsList.descriptionForRclone),
-      ),
+      title: Text(t.settings.alistSettings.argumentsList.title),
       content: SingleChildScrollView(
         padding: const EdgeInsets.only(top: 8),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
+            Text(
+              t.settings.alistSettings.argumentsList.descriptionForRclone,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
             for (var i = 0; i < args.length; i++)
               Row(
                 key: UniqueKey(),

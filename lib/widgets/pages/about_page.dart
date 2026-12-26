@@ -28,75 +28,96 @@ class AboutPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('About'),
       ),
-      body: ListView(
-        children: [
-          Column(
+      body: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: ListView(
             children: [
+              Column(
+                children: [
+                  const SizedBox(height: 20),
+                  Image.asset('assets/alisthelper.png',
+                      height: 180, width: 180),
+                  const SizedBox(height: 20),
+                  Text('Alist Helper',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 20)
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '© ${DateTime.now().year} Xmarmalade',
+                textAlign: TextAlign.center,
+              ),
+              Card(
+                margin: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.code),
+                      title: const Text('Source Code (Github)'),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: () async {
+                        await launchUrl(
+                            Uri.parse(
+                                'https://github.com/Xmarmalade/alisthelper'),
+                            mode: LaunchMode.externalApplication);
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.language_rounded),
+                      title: const Text('OpenList'),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: () async {
+                        await launchUrl(
+                            Uri.parse('https://docs.openlist.team/'));
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.description_outlined),
+                      title: const Text('License'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (context) => LicensePage(
+                                      applicationIcon: Image.asset(
+                                          'assets/alisthelper.png',
+                                          height: 100,
+                                          width: 100),
+                                    )));
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.bug_report_outlined),
+                      title: const Text('Debug'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (context) => const DebugPage()));
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  _body,
+                  textAlign: TextAlign.center,
+                ),
+              ),
               const SizedBox(height: 20),
-              Image.asset('assets/alisthelper.png', height: 180, width: 180),
-              const SizedBox(height: 20),
-              const Text('Alist Helper',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                  textAlign: TextAlign.center),
-              const SizedBox(height: 20)
             ],
           ),
-          const SizedBox(height: 20),
-          Text(
-            '© ${DateTime.now().year} Xmarmalade',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: () async {
-                    await launchUrl(
-                        Uri.parse('https://github.com/Xmarmalade/alisthelper'),
-                        mode: LaunchMode.externalApplication);
-                  },
-                  child: const Text('Source Code (Github)'),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    await launchUrl(Uri.parse('https://docs.openlist.team/'));
-                  },
-                  child: const Text('OpenList'),
-                ),
-                TextButton(
-                  onPressed: () {
-                    //jump to LicensePage() by flutter route
-                    Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) => LicensePage(
-                                  applicationIcon: Image.asset(
-                                      'assets/alisthelper.png',
-                                      height: 100,
-                                      width: 100),
-                                )));
-                  },
-                  child: const Text('License'),
-                ),
-                TextButton(
-                  onPressed: () {
-                    //jump to LicensePage() by flutter route
-                    Navigator.push(context,
-                        MaterialPageRoute(builder: (context) => const DebugPage()));
-                  },
-                  child: const Text('Debug'),
-                )
-              ],
-            ),
-          ),
-          Text(
-            _body,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-        ],
+        ),
       ),
     );
   }

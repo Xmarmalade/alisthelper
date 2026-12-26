@@ -24,8 +24,7 @@ class SettingsPage extends StatelessWidget {
       appBar: (sizingInformation.isDesktop
           ? null
           : AppBar(
-              title: Text(t.tabs.settings,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(t.tabs.settings),
             )),
       body: const SettingsTab(),
     );
@@ -68,8 +67,7 @@ class SettingsTab extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                     title: Text(t.settings.interfaceSettings.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18))),
+                        style: Theme.of(context).textTheme.titleMedium)),
                 const ChangeThemeModeTile(),
                 const ChangeThemeColorTile(),
                 ListTile(
@@ -91,8 +89,7 @@ class SettingsTab extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                     title: Text(t.settings.alistHelperSettings.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18))),
+                        style: Theme.of(context).textTheme.titleMedium)),
                 CustomToggleTile(
                   value: saveWindowPlacement,
                   onToggled: (value) => ref
@@ -138,8 +135,7 @@ class SettingsTab extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                     title: Text(t.settings.alistSettings.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18))),
+                        style: Theme.of(context).textTheme.titleMedium)),
                 CustomToggleTile(
                   value: autoStartAlist,
                   onToggled: (value) => ref
@@ -159,8 +155,7 @@ class SettingsTab extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                     title: Text(t.settings.rcloneSettings.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18))),
+                        style: Theme.of(context).textTheme.titleMedium)),
                 CustomToggleTile(
                   value: autoStartRclone,
                   onToggled: (value) => ref
@@ -190,8 +185,7 @@ class SettingsTab extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                   title: Text(t.settings.others.title,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 18)),
+                      style: Theme.of(context).textTheme.titleMedium),
                 ),
                 ListTile(
                   title: Text(t.settings.others.checkForUpdates),

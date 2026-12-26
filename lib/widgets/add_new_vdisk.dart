@@ -98,37 +98,44 @@ class _RcloneDiskDialogState extends ConsumerState<_RcloneDiskDialog> {
     super.dispose();
   }
 
+  void _save() {
+    if (_formKey.currentState!.validate()) {
+      final nextDisk = VirtualDiskState(
+        isMounted: false,
+        name: _nameController.text,
+        path: _pathController.text,
+        mountPoint: _mountPointController.text,
+        extraFlags: TextUtils.flagsParser(_extraFlagsController.text),
+        autoMount: _autoMount,
+      );
+      final notifier = ref.read(rcloneProvider.notifier);
+      if (widget.isEdit) {
+        notifier.modify(nextDisk);
+      } else {
+        notifier.add(nextDisk);
+      }
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
     final vd = widget.initialDisk ?? const VirtualDiskState(vendor: 'new');
     return Dialog.fullscreen(
       child: Scaffold(
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {
-            if (_formKey.currentState!.validate()) {
-              final nextDisk = VirtualDiskState(
-                isMounted: false,
-                name: _nameController.text,
-                path: _pathController.text,
-                mountPoint: _mountPointController.text,
-                extraFlags: TextUtils.flagsParser(_extraFlagsController.text),
-                autoMount: _autoMount,
-              );
-              final notifier = ref.read(rcloneProvider.notifier);
-              if (widget.isEdit) {
-                notifier.modify(nextDisk);
-              } else {
-                notifier.add(nextDisk);
-              }
-              Navigator.pop(context);
-            }
-          },
-          tooltip: t.button.save,
-          child: const Icon(Icons.save),
-        ),
         appBar: AppBar(
+          leading: const CloseButton(),
           title: Text(t.rcloneOperation.createVdisk.title),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton(
+                onPressed: _save,
+                child: Text(t.button.save),
+              ),
+            ),
+          ],
         ),
         body: Center(
           child: Container(

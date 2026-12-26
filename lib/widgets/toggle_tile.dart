@@ -17,20 +17,14 @@ class CustomToggleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      customBorder: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: SwitchListTile(
-        contentPadding: const EdgeInsets.fromLTRB(20, 5, 20, 5),
-        title: Text(title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-        subtitle: Text(subtitle),
-        value: value,
-        onChanged: (value) {
-          onToggled(value);
-        },
-      ),
+    return SwitchListTile(
+      contentPadding: const EdgeInsets.fromLTRB(20, 5, 20, 5),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      value: value,
+      onChanged: (value) {
+        onToggled(value);
+      },
     );
   }
 }

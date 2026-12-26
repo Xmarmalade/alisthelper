@@ -71,8 +71,7 @@ class UpgradePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.upgrade.upgrade,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(t.upgrade.upgrade),
       ),
       body: Center(
         child: Container(
@@ -86,8 +85,7 @@ class UpgradePage extends ConsumerWidget {
                 child: Column(children: [
                   ListTile(
                     title: Text(t.upgrade.alistVersion.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18)),
+                        style: Theme.of(context).textTheme.titleMedium),
                   ),
                   ListTile(
                     title: Text(t.upgrade.alistVersion.currentVersion),
@@ -146,8 +144,7 @@ class UpgradePage extends ConsumerWidget {
                 child: Column(children: [
                   ListTile(
                     title: Text(t.upgrade.alistHelperVersion.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18)),
+                        style: Theme.of(context).textTheme.titleMedium),
                   ),
                   ListTile(
                     title: Text(t.upgrade.alistHelperVersion.currentVersion),
@@ -214,8 +211,7 @@ class UpgradePage extends ConsumerWidget {
                 child: Column(children: [
                   ListTile(
                     title: Text(t.upgrade.rcloneVersion.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18)),
+                        style: Theme.of(context).textTheme.titleMedium),
                   ),
                   ListTile(
                     title: Text(t.upgrade.rcloneVersion.currentVersion),

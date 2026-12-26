@@ -38,8 +38,7 @@ class RclonePage extends ConsumerWidget {
       appBar: (sizingInformation.isDesktop
           ? null
           : AppBar(
-              title: const Text('Rclone',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              title: const Text('Rclone'),
             )),
       body: (rcloneDirectory == '' || webdavAccount == '')
           ? Center(
@@ -47,8 +46,7 @@ class RclonePage extends ConsumerWidget {
                 padding: const EdgeInsets.all(8.0),
                 child: Text(message,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 18)),
+                    style: Theme.of(context).textTheme.titleMedium),
               ),
             )
           : Center(
@@ -58,15 +56,13 @@ class RclonePage extends ConsumerWidget {
                   children: [
                     ListTile(
                       title: Text(t.home.options,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 18)),
+                          style: Theme.of(context).textTheme.titleMedium),
                       trailing: const HelpButton(),
                     ),
                     const RcloneMultiButtonCard(),
                     ListTile(
                       title: Text(t.home.manage,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 18)),
+                          style: Theme.of(context).textTheme.titleMedium),
                       trailing: const AddNewRcloneDisk(),
                     ),
                     Expanded(
@@ -100,7 +96,7 @@ class NoVdisks extends StatelessWidget {
     final t = context.t;
     return Center(
       child: Text(t.rcloneOperation.noVdisks,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+          style: Theme.of(context).textTheme.titleMedium),
     );
   }
 }
@@ -143,7 +139,7 @@ class RcloneVirtualDisk extends ConsumerWidget {
         titleAlignment: ListTileTitleAlignment.center,
         leading: const Icon(Icons.settings_system_daydream),
         title: Text(vd.name.toUpperCase(),
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+            style: Theme.of(context).textTheme.titleMedium),
         subtitle: Text(
           '${vd.mountPoint}: /${vd.path} ${vd.extraFlags}',
         ),
@@ -159,13 +155,19 @@ class RcloneVirtualDisk extends ConsumerWidget {
                   builder: (context) => AlertDialog(
                     title: Text(t.rcloneOperation.deleteVdisk(name: vd.name)),
                     actions: [
-                      FilledButton(
+                      TextButton(
                         onPressed: () {
                           Navigator.of(context).pop();
                         },
                         child: Text(t.button.cancel),
                       ),
-                      TextButton(
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor:
+                              Theme.of(context).colorScheme.error,
+                          foregroundColor:
+                              Theme.of(context).colorScheme.onError,
+                        ),
                         onPressed: () {
                           ref.read(rcloneProvider.notifier).deleteSpecific(vd);
                           Navigator.of(context).pop();

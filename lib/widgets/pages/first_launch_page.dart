@@ -28,8 +28,7 @@ class FirstLaunchPage extends StatelessWidget {
       appBar: (sizingInformation.isDesktop
           ? null
           : AppBar(
-              title: const Text('Welcome to Alist Helper!',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              title: const Text('Welcome to Alist Helper!'),
             )),
       body: const FirstLaunchBody(),
     );
@@ -62,8 +61,7 @@ class FirstLaunchBody extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                   title: Text(t.firstLaunch.intro,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 18)),
+                      style: Theme.of(context).textTheme.titleMedium),
                 ),
                 ListTile(
                   leading: const Icon(Icons.info_outline),
@@ -83,8 +81,7 @@ class FirstLaunchBody extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                     title: Text(t.firstLaunch.chooseTheme,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18))),
+                        style: Theme.of(context).textTheme.titleMedium)),
                 const ChangeThemeModeTile(),
                 const ChangeThemeColorTile(),
                 ListTile(
@@ -106,14 +103,18 @@ class FirstLaunchBody extends ConsumerWidget {
               child: Column(children: [
                 ListTile(
                     title: Text(t.firstLaunch.chooseDirectory,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 18))),
+                        style: Theme.of(context).textTheme.titleMedium)),
                 Platform.isWindows
                     ? ListTile(
                         leading: const Icon(Icons.info_outline),
                         title: Text(t.firstLaunch.autoInstall(name: 'Alist')),
                         trailing: alistUpgradeStatus == UpgradeStatus.installing
-                            ? const CircularProgressIndicator()
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
                             : const Icon(Icons.arrow_forward_ios_rounded),
                         onTap: () async {
                           try {
@@ -144,7 +145,12 @@ class FirstLaunchBody extends ConsumerWidget {
                         leading: const Icon(Icons.info_outline),
                         title: Text(t.firstLaunch.autoInstall(name: 'Rclone')),
                         trailing: rcloneUpgradeStatus == UpgradeStatus.installing
-                            ? const CircularProgressIndicator()
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
                             : const Icon(Icons.arrow_forward_ios_rounded),
                         onTap: () async {
                           try {

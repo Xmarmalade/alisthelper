@@ -14,45 +14,34 @@ class LanguagePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-          title: Text(t.languageSettings.language,
-              style: const TextStyle(fontWeight: FontWeight.bold))),
+        title: Text(t.languageSettings.language),
+      ),
       body: Center(
         child: Container(
           constraints: const BoxConstraints(maxWidth: 800),
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
-            children: [
-              ...[null, ...AppLocale.values].map((locale) {
-                return ListTile(
-                  onTap: () async {
-                    if (locale == null) {
-                      await LocaleSettings.useDeviceLocale();
-                    } else {
-                      await LocaleSettings.setLocale(locale);
-                    }
-                    await ref
-                        .read(settingsProvider.notifier)
-                        .setLocale(locale);
-                    await refreshTray();
-                  },
-                  title: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                            locale?.humanName ?? t.languageSettings.system),
-                      ),
-                      if (locale == activeLocale) ...[
-                        const SizedBox(width: 10),
-                        Icon(
-                          Icons.check_circle,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ],
-                    ],
+          child: RadioGroup<AppLocale?>(
+            groupValue: activeLocale,
+            onChanged: (locale) async {
+              if (locale == null) {
+                await LocaleSettings.useDeviceLocale();
+              } else {
+                await LocaleSettings.setLocale(locale);
+              }
+              await ref.read(settingsProvider.notifier).setLocale(locale);
+              await refreshTray();
+            },
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              children: [
+                for (final locale in [null, ...AppLocale.values])
+                  RadioListTile<AppLocale?>(
+                    value: locale,
+                    title: Text(
+                      locale?.humanName ?? t.languageSettings.system,
+                    ),
                   ),
-                );
-              })
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -13,7 +13,7 @@ class SponsorBtn extends StatelessWidget {
     final t = context.t;
     return ListTile(
       title: Text(t.home.options,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
+          style: Theme.of(context).textTheme.titleMedium),
       trailing: TextButton.icon(
         onPressed: () {
           final locale = Localizations.localeOf(context).toString();

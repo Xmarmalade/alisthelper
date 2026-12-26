@@ -125,6 +125,12 @@ class _ChooseAlistPackageState extends ConsumerState<ChooseAlistPackage> {
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.button.cancel),
+        ),
+      ],
     );
   }
 }

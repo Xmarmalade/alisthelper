@@ -25,8 +25,7 @@ class AlistHelperPage extends ConsumerWidget {
       appBar: (sizingInformation.isDesktop
           ? null
           : AppBar(
-              title: const Text('Alist Helper',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              title: const Text('Alist Helper'),
             )),
       body: Center(
         child: Container(
@@ -37,8 +36,7 @@ class AlistHelperPage extends ConsumerWidget {
               const AlistMultiButtonCard(),
               ListTile(
                 title: Text(t.home.logs,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 18)),
+                    style: Theme.of(context).textTheme.titleMedium),
               ),
               Expanded(
                 child: Card(
