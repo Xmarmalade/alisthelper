@@ -2,6 +2,7 @@ import 'package:alisthelper/i18n/strings.g.dart';
 import 'package:alisthelper/model/virtual_disk_state.dart';
 import 'package:alisthelper/provider/rclone_provider.dart';
 import 'package:alisthelper/provider/settings_provider.dart';
+import 'package:alisthelper/utils/rclone_option_utils.dart';
 import 'package:alisthelper/widgets/add_new_vdisk.dart';
 import 'package:alisthelper/widgets/button_card.dart';
 import 'package:alisthelper/widgets/responsive_builder.dart';
@@ -112,7 +113,7 @@ class HelpButton extends StatelessWidget {
     return TextButton.icon(
       onPressed: () =>
           launchUrl(Uri.parse('https://github.com/Xmarmalade/alisthelper/wiki')),
-      icon: const Icon(Icons.info_outline_rounded),
+      icon: const Icon(Icons.menu_book_rounded),
       label: Text(t.button.docs),
     );
   }
@@ -137,18 +138,23 @@ class RcloneVirtualDisk extends ConsumerWidget {
       margin: const EdgeInsets.fromLTRB(20, 5, 20, 5),
       child: ListTile(
         titleAlignment: ListTileTitleAlignment.center,
-        leading: const Icon(Icons.settings_system_daydream),
+        leading: Icon(
+          vd.isMounted ? Icons.cloud_done_rounded : Icons.cloud_outlined,
+          color: vd.isMounted
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         title: Text(vd.name.toUpperCase(),
             style: Theme.of(context).textTheme.titleMedium),
         subtitle: Text(
-          '${vd.mountPoint}: /${vd.path} ${vd.extraFlags}',
+          RcloneOptionUtils.buildSummary(vd),
         ),
         trailing: Wrap(
           children: [
             EditRcloneDisk(disk: vd),
             IconButton(
               tooltip: t.settings.alistSettings.argumentsList.remove,
-              icon: const Icon(Icons.delete),
+              icon: const Icon(Icons.delete_outline_rounded),
               onPressed: () {
                 showDialog(
                   context: context,
@@ -184,8 +190,11 @@ class RcloneVirtualDisk extends ConsumerWidget {
                   ? t.rcloneOperation.endRclone
                   : t.rcloneOperation.startRclone,
               icon: vd.isMounted
-                  ? const Icon(Icons.stop)
-                  : const Icon(Icons.play_arrow),
+                  ? const Icon(Icons.stop_rounded)
+                  : const Icon(Icons.play_arrow_rounded),
+              color: vd.isMounted && isRcloneRunning
+                  ? Theme.of(context).colorScheme.error
+                  : null,
               onPressed: !isRcloneRunning
                   ? null
                   : () {
