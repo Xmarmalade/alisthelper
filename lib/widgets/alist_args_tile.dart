@@ -69,12 +69,15 @@ class __AlistArgsDialogState extends State<_AlistArgsDialog> {
         subtitle: Text(t.settings.alistSettings.argumentsList.description),
       ),
       content: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          spacing: 12,
           children: [
             for (var i = 0; i < args.length; i++)
               Row(
                 key: UniqueKey(),
+                spacing: 4,
                 children: [
                   Expanded(
                     child: TextFormField(
@@ -187,12 +190,15 @@ class __RcloneArgsDialogState extends State<_RcloneArgsDialog> {
             Text(t.settings.alistSettings.argumentsList.descriptionForRclone),
       ),
       content: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          spacing: 12,
           children: [
             for (var i = 0; i < args.length; i++)
               Row(
                 key: UniqueKey(),
+                spacing: 4,
                 children: [
                   Expanded(
                     child: TextFormField(

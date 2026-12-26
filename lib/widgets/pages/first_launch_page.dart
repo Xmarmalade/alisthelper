@@ -42,8 +42,8 @@ class FirstLaunchBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
-    final (themeColor, workingDirectory) = ref.watch(
-      settingsProvider.select((s) => (s.themeColor, s.workingDirectory)),
+    final workingDirectory = ref.watch(
+      settingsProvider.select((s) => s.workingDirectory),
     );
     final alistUpgradeStatus = ref.watch(
       alistProvider.select((s) => s.upgradeStatus),
@@ -89,7 +89,10 @@ class FirstLaunchBody extends ConsumerWidget {
                 const ChangeThemeColorTile(),
                 ListTile(
                   title: Text(t.settings.interfaceSettings.language),
-                  leading: Icon(Icons.language_rounded, color: themeColor),
+                  leading: Icon(
+                    Icons.language_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(

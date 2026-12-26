@@ -29,6 +29,7 @@ class _ChooseAlistPackageState extends ConsumerState<ChooseAlistPackage> {
   @override
   Widget build(BuildContext context) {
     final t = context.t;
+    final colorScheme = Theme.of(context).colorScheme;
     ref.listen(alistLatestReleaseProvider, (_, next) {
       if (next.hasError && mounted) {
         ScaffoldMessenger.of(context)
@@ -63,15 +64,17 @@ class _ChooseAlistPackageState extends ConsumerState<ChooseAlistPackage> {
                 : upgradeStatus == UpgradeStatus.complete
                     ? Container(
                         decoration: BoxDecoration(
-                          color: Colors.green,
-                          borderRadius: BorderRadius.circular(10),
+                          color: colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         height: 30,
                         margin: const EdgeInsets.all(10),
-                        child: const Center(
+                        child: Center(
                           child: Text(
                             'Installation complete',
-                            style: TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: colorScheme.onPrimaryContainer,
+                            ),
                           ),
                         ),
                       )

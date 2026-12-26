@@ -43,9 +43,9 @@ class LanguagePage extends ConsumerWidget {
                       ),
                       if (locale == activeLocale) ...[
                         const SizedBox(width: 10),
-                        const Icon(
+                        Icon(
                           Icons.check_circle,
-                          color: Colors.green,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ],
                     ],

@@ -93,22 +93,26 @@ class _RcloneAccountDialogState extends State<_RcloneAccountDialog> {
           child: Text(t.button.save),
         ),
       ],
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _userController,
-            decoration: InputDecoration(
-              labelText: t.settings.rcloneSettings.account.name,
+      content: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 16,
+          children: [
+            TextField(
+              controller: _userController,
+              decoration: InputDecoration(
+                labelText: t.settings.rcloneSettings.account.name,
+              ),
             ),
-          ),
-          TextField(
-            controller: _pwdController,
-            decoration: InputDecoration(
-              labelText: t.settings.rcloneSettings.account.pass,
+            TextField(
+              controller: _pwdController,
+              decoration: InputDecoration(
+                labelText: t.settings.rcloneSettings.account.pass,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

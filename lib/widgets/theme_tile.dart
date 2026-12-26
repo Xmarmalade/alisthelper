@@ -11,11 +11,14 @@ class ChangeThemeModeTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
-    final (themeMode, themeColor) = ref.watch(
-      settingsProvider.select((s) => (s.themeMode, s.themeColor)),
+    final themeMode = ref.watch(
+      settingsProvider.select((s) => s.themeMode),
     );
     return ListTile(
-      leading: Icon(Icons.dark_mode, color: themeColor),
+      leading: Icon(
+        Icons.dark_mode,
+        color: Theme.of(context).colorScheme.primary,
+      ),
       title: Text(t.settings.interfaceSettings.themeMode),
       trailing: FilledButton.tonal(
         onPressed: () {
@@ -86,7 +89,10 @@ class ChangeThemeColorTile extends ConsumerWidget {
       settingsProvider.select((s) => s.themeColor),
     );
     return ListTile(
-      leading: Icon(Icons.color_lens_rounded, color: themeColor),
+      leading: Icon(
+        Icons.color_lens_rounded,
+        color: Theme.of(context).colorScheme.primary,
+      ),
       title: Text(t.settings.interfaceSettings.themeColor),
       trailing: FilledButton.tonal(
         onPressed: () {

@@ -8,6 +8,7 @@ class LogListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final bool isWarning = logText.contains('WARN') ||
         logText.contains('ERR') ||
         logText.contains('FATA') ||
@@ -16,7 +17,7 @@ class LogListTile extends StatelessWidget {
     return ListTile(
       leading: Icon(
         isWarning ? Icons.warning : Icons.info,
-        color: isWarning ? Colors.amber : Colors.teal,
+        color: isWarning ? colorScheme.error : colorScheme.primary,
       ),
       title: Text(logText),
       trailing: IconButton(

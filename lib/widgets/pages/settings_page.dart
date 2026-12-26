@@ -39,7 +39,6 @@ class SettingsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.t;
     final (
-      themeColor,
       saveWindowPlacement,
       minimizeToTray,
       autoStart,
@@ -49,7 +48,6 @@ class SettingsTab extends ConsumerWidget {
       startAfterAlist,
     ) = ref.watch(
       settingsProvider.select((s) => (
-            s.themeColor,
             s.saveWindowPlacement,
             s.minimizeToTray,
             s.autoStart,
@@ -78,7 +76,7 @@ class SettingsTab extends ConsumerWidget {
                   title: Text(t.settings.interfaceSettings.language),
                   leading: Icon(
                     Icons.language_rounded,
-                    color: themeColor,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   onTap: () => Navigator.push(
                       context,
