@@ -59,6 +59,8 @@ jobs:
     if: needs.check.outputs.should_build == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      WINDOWS_ARCHIVE_NAME: Release-windows-x64-${{ needs.check.outputs.date }}.zip
     steps:
       - uses: actions/checkout@v4
 
@@ -99,7 +101,7 @@ jobs:
           cd build/windows/x64/runner/
           # iscc /F"AlistHelper-Beta-installer-windows-x86_64-${{ needs.check.outputs.date }}" innosetup.iss /DAppVersion=beta
           cd Release
-          Compress-Archive -Path ./* -DestinationPath ..\..\..\..\..\Release-windows-x64-${{ needs.check.outputs.date }}-${{ github.sha }}.zip
+          Compress-Archive -Path ./* -DestinationPath "..\..\..\..\..\${{ env.WINDOWS_ARCHIVE_NAME }}"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -107,7 +109,7 @@ jobs:
           name: windows-artifacts
           retention-days: 5
           if-no-files-found: error
-          path: Release-windows-x64-${{ needs.check.outputs.date }}-${{ github.sha }}.zip
+          path: ${{ env.WINDOWS_ARCHIVE_NAME }}
 
   build-macos:
     needs: check
@@ -115,8 +117,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     env:
-      MACOS_APP_NAME: AlistHelper-Beta-macos-universal-${{ needs.check.outputs.date }}-${{ github.sha }}
-      DMG_NAME: AlistHelper-Beta-macos-universal-${{ needs.check.outputs.date }}-${{ github.sha }}.dmg
+      MACOS_APP_NAME: AlistHelper-Beta-macos-universal-${{ needs.check.outputs.date }}
+      DMG_NAME: AlistHelper-Beta-macos-universal-${{ needs.check.outputs.date }}.dmg
     steps:
       - uses: actions/checkout@v4
 
@@ -187,28 +189,81 @@ jobs:
         with:
           path: artifacts
 
-      - name: Delete existing beta release
-        uses: actions/github-script@v7
-        with:
-          script: |
-            try {
-              const { data: release } = await github.rest.repos.getReleaseByTag({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                tag: 'beta',
-              });
-              console.log(`Deleting release ${release.id}`);
-              await github.rest.repos.deleteRelease({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                release_id: release.id,
-              });
-            } catch (error) {
-              if (error.status !== 404) {
-                throw error;
-              }
-              console.log('No existing beta release found');
-            }
+      - name: Replace beta release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          WIN_ZIPS=(artifacts/windows-artifacts/*.zip)
+          MAC_DMGS=(artifacts/macos-artifacts/*.dmg)
+          MAC_TARS=(artifacts/macos-artifacts/*.tar.gz)
+          if [ "${#WIN_ZIPS[@]}" -eq 0 ] || [ "${#MAC_DMGS[@]}" -eq 0 ] || [ "${#MAC_TARS[@]}" -eq 0 ]; then
+            echo "Missing expected build artifacts" >&2
+            exit 1
+          fi
+          FILES=("${WIN_ZIPS[@]}" "${MAC_DMGS[@]}" "${MAC_TARS[@]}")
+
+          RESP_FILE=$(mktemp)
+          trap 'rm -f "$RESP_FILE"' EXIT
+
+          HTTP_STATUS=$(curl -sS -o "$RESP_FILE" -w "%{http_code}" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${GH_REPO}/releases/tags/beta")
+
+          if [ "$HTTP_STATUS" = "404" ]; then
+            echo "No existing beta release found; creating release 'Beta'"
+            gh release create beta "${FILES[@]}" \
+              --title "Beta" \
+              --prerelease \
+              --notes "Nightly build based on commit ${GITHUB_SHA}" \
+              --target "$GITHUB_SHA"
+            exit 0
+          elif [ "$HTTP_STATUS" != "200" ]; then
+            echo "Failed to fetch beta release (HTTP ${HTTP_STATUS})" >&2
+            cat "$RESP_FILE" >&2
+            exit 1
+          fi
+
+          RELEASE_ID=$(jq -r '.id' "$RESP_FILE")
+          if [ -z "$RELEASE_ID" ] || [ "$RELEASE_ID" = "null" ]; then
+            echo "Failed to resolve beta release id" >&2
+            cat "$RESP_FILE" >&2
+            exit 1
+          fi
+          echo "Replacing assets on existing beta release (id: ${RELEASE_ID})"
+
+          gh release upload beta "${FILES[@]}" --clobber
+
+          is_new_asset() {
+            local target="$1"
+            local file
+            for file in "${FILES[@]}"; do
+              if [ "$(basename "$file")" = "$target" ]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          ASSETS_TSV=$(gh api --paginate "repos/${GH_REPO}/releases/${RELEASE_ID}/assets" --jq '.[] | "\(.id)\t\(.name)"')
+          while IFS=$'\t' read -r asset_id asset_name; do
+            [ -n "$asset_id" ] || continue
+            if ! is_new_asset "$asset_name"; then
+              echo "Deleting old asset: ${asset_name} (id: ${asset_id})"
+              gh api -X DELETE "repos/${GH_REPO}/releases/assets/${asset_id}"
+            fi
+          done <<< "$ASSETS_TSV"
+
+          gh release edit beta \
+            --title "Beta" \
+            --prerelease \
+            --notes "Nightly build based on commit ${GITHUB_SHA}"
 
       - name: Move beta tag
         run: |
@@ -216,16 +271,3 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f beta
           git push -f origin beta
-
-      - name: Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: beta
-          name: "AlistHelper-Beta-${{ needs.check.outputs.date }}-${{ github.sha }}"
-          body: "Nightly build based on commit ${{ github.sha }}"
-          draft: false
-          prerelease: true
-          files: |
-            artifacts/windows-artifacts/*.zip
-            artifacts/macos-artifacts/*.dmg
-            artifacts/macos-artifacts/*.tar.gz
