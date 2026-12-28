@@ -79,7 +79,7 @@ class AlistHelperTheme {
         border: OutlineInputBorder(),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: colorScheme.surfaceContainer,
+        backgroundColor: colorScheme.surfaceContainerLow,
       ),
     );
   }
